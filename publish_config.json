@@ -1,0 +1,20 @@
+{
+  "_nota": "routes: backend de cada red (youtube | instagram | facebook | tiktok | upload-post | null para desactivarla). tiktok.mode: inbox = borrador en la app (sin auditoría); direct = publica directamente (público solo con la app auditada por TikTok).",
+  "routes": {
+    "youtube": "youtube",
+    "tiktok": "tiktok",
+    "instagram": "instagram",
+    "facebook": "facebook"
+  },
+  "youtube": {
+    "privacy": "public",
+    "category_id": "20",
+    "made_for_kids": false
+  },
+  "tiktok": {
+    "mode": "inbox",
+    "privacy_level": "PUBLIC_TO_EVERYONE"
+  },
+  "graph_version": "v23.0",
+  "max_per_run": 1
+}

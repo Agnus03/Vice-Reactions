@@ -1,0 +1,38 @@
+# Claves, tokens y registros: NUNCA al repositorio
+secrets/*
+!secrets/LEEME.md
+!secrets/.env.example
+.env
+*token*.json
+client_secret*.json
+logs/
+.claude/settings.local.json
+
+# Contenido (vídeos, audio, subtítulos, descargas, imágenes generadas)
+*.mp4
+*.mkv
+*.webm
+*.mov
+*.m4a
+*.wav
+*.mp3
+*.vtt
+*.ass
+*.png
+*.jpg
+*.jpeg
+*.svg
+creadores/**
+!creadores/*/
+!creadores/*/fuentes/
+!creadores/*/fuentes/*/
+!creadores/*/fuentes/*/receta.sh
+aprendizaje/referencias_media/
+
+# Python / sistema
+__pycache__/
+*.pyc
+*.lock
+*.tmp
+desktop.ini
+Thumbs.db

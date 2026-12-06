@@ -1,0 +1,512 @@
+#!/usr/bin/env python3
+"""scout.py: encuentra los momentos con potencial viral de un vídeo largo SIN descargarlo.
+
+Señales (por ventanas de 15 s):
+  · comentarios top: menciones de minuto ponderadas por likes, y citas que coinciden con la transcripción
+  · heatmap "lo más visto" de YouTube (si el vídeo lo tiene)
+  · transcripción automática: palabras de reacción, [risas], repeticiones ("corre corre corre"),
+    tacos (***), ritmo de habla; frases de planteamiento ("¿qué pasa si…?") para el inicio del arco
+  · opcional, con secciones ya descargadas (--media): picos de volumen y planos del editor (zoom a la cara,
+    rótulos, memes = el editor marcó ese momento)
+
+Salida: input/<id>/momentos.md y momentos.json (candidatos ordenados, categoría, límites sugeridos y el
+comando para descargar solo esos tramos).
+
+Uso:
+  python scripts/scout.py "https://www.youtube.com/watch?v=XXXX" [--top 15]
+  python scripts/scout.py URL --media input/<id>/arc_taxi.mp4@478 --streamer elrubius
+"""
+from __future__ import annotations
+
+import argparse
+import glob
+import importlib.util
+import json
+import math
+import os
+import re
+import shutil
+import subprocess
+import sys
+import unicodedata
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+_spec = importlib.util.spec_from_file_location("gta_shorts", Path(__file__).with_name("gta_shorts.py"))
+gs = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(gs)
+
+WIN, STEP = 15.0, 5.0
+INTRO_SECS = 45.0  # los vídeos editados suelen abrir con un avance de los mejores momentos
+
+# Léxicos (normalizados: minúsculas y sin tildes). Se buscan como subcadenas del texto de la ventana.
+REACTION = ["no puede ser", "madre mia", "que fuerte", "no me jodas", "lo hicimos", "que ha pasado", "que cojones",
+            "que barbaridad", "que locura", "me muero", "literalmente", "increible", "dios mio", "dios", "ostia",
+            "hostia", "fuck", "shit", "joder", "jaja", "no no no", "que pasada", "flipa", "flipo", "brutal",
+            "injugable", "eliminad", "socorro", "corre", "cuidado", "que haces", "en serio", "imposible"]
+SETUP = ["que pasa si", "vamos a intentar", "vamos a ver", "vamos a probar", "voy a intentar", "voy a robar",
+         "voy a probar", "a ver si", "hoy vamos a", "pidete", "habra manera", "se podra", "supongo que",
+         "tengo un plan", "dime que hay", "intentarlo de nuevo", "como si fuera", "mirad esto", "os enseno",
+         "vamos a robar", "vamos a ir", "nos vamos", "que pasaria", "y si"]
+CATEGORIES = {
+    "npc": ["conductor", "agente", "guardia", "policia", "militar", "soldado", "me dice", "npc", "taxi", "uber",
+            "senor", "senora", "chaval", "me ha dicho", "le ha dicho", "personaje"],
+    "glitch": ["bug", "glitch", "fps", "injugable", "buguead", "se ha quedado", "atraviesa", "gigante", "volando",
+               "que ha pasado", "lag", "crashe", "fallo", "frame", "se ha roto"],
+    "radio": ["radio", "cancion", "musica", "soundtrack", "temazo", "emisora", "[musica]", "vice city"],
+    "censurado": ["club", "bailarin", "striptease", "desnud", "vip", "privado", "sexy", "stripper", "bailar",
+                  "discoteca"],
+    "misiones": ["mision", "objetivo", "logro", "trofeo", "estrellas", "jefe", "lo hicimos", "conseguir",
+                 "nivel de busqueda", "bad ending", "historia"],
+    "primeras-impresiones": ["grafic", "que bonito", "modelad", "realista", "nunca", "detalle", "que pasada",
+                             "iluminacion", "nubes", "fisicas", "mira esto", "que guapo", "barbaridad", "juego nuevo"],
+}
+STOP = set("el la los las un una unos unas y o a de del en que es por con para no se me te le lo al mi tu su "
+           "eso esto este esta ya muy mas pero como si yo tu".split())
+
+
+# ---------------------------------------------------------------- utilidades
+def norm(s: str) -> str:
+    s = unicodedata.normalize("NFD", s.lower())
+    return "".join(c for c in s if unicodedata.category(c) != "Mn")
+
+
+def mmss(t: float) -> str:
+    t = max(0, int(round(t)))
+    return f"{t // 3600}:{t % 3600 // 60:02d}:{t % 60:02d}" if t >= 3600 else f"{t // 60:02d}:{t % 60:02d}"
+
+
+def tool(name: str) -> str:
+    p = shutil.which(name)
+    if p:
+        return p
+    la = os.environ.get("LOCALAPPDATA", "")
+    for pat in (f"{la}/Microsoft/WinGet/Links/{name}.exe", f"{la}/Microsoft/WinGet/Packages/*/{name}.exe",
+                f"{la}/Microsoft/WinGet/Packages/*/*/bin/{name}.exe"):
+        hits = sorted(glob.glob(pat))
+        if hits:
+            return hits[0]
+    sys.exit(f"[error] No encuentro '{name}'.")
+
+
+def ensure_ffmpeg_on_path() -> None:
+    ff = tool("ffmpeg")
+    os.environ["PATH"] = os.environ.get("PATH", "") + os.pathsep + str(Path(ff).parent)
+
+
+def video_id(url: str) -> str:
+    m = re.search(r"(?:v=|youtu\.be/|shorts/)([\w-]{11})", url)
+    return m.group(1) if m else re.sub(r"\W+", "_", url)[-24:]
+
+
+# ---------------------------------------------------------------- datos de YouTube
+def fetch_info(url: str, max_comments: int) -> dict:
+    """Metadatos + comentarios top (sin escribir archivos)."""
+    cmd = [tool("yt-dlp"), "--no-warnings", "--skip-download", "--write-comments", "-j",
+           "--extractor-args", f"youtube:max_comments={max_comments},all,0;comment_sort=top", url]
+    res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if res.returncode != 0 or not res.stdout.strip():
+        sys.exit(f"[error] yt-dlp no pudo leer el vídeo: {res.stderr[-400:]}")
+    return json.loads(res.stdout.splitlines()[-1])
+
+
+def fetch_vtt(url: str, out: Path, lang: str) -> Path | None:
+    for p in sorted(out.glob("subs*.vtt")):
+        return p
+    cmd = [tool("yt-dlp"), "--no-warnings", "--skip-download", "--write-subs", "--write-auto-subs",
+           "--sub-langs", f"{lang}.*,{lang}", "--sub-format", "vtt", "-o", str(out / "subs.%(ext)s"), url]
+    subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    hits = sorted(out.glob("subs*.vtt"))
+    return hits[0] if hits else None
+
+
+def vtt_tags(vtt: Path) -> list[tuple[float, str]]:
+    """[risas], [música], [aplausos]… con su tiempo (los subtítulos automáticos repiten líneas: se deduplica)."""
+    txt = vtt.read_text(encoding="utf-8")
+    seen, out = set(), []
+    for block in re.split(r"\n\n+", txt):
+        m = re.search(r"(\d+):(\d+):(\d+\.\d+) --> ", block)
+        if not m:
+            continue
+        t = int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
+        for tag in re.findall(r"\[([^\]_]+)\]", block):
+            key = (norm(tag), round(t))
+            if key not in seen:
+                seen.add(key)
+                out.append((t, norm(tag)))
+    return out
+
+
+# ---------------------------------------------------------------- señales
+TS_RE = re.compile(r"(?<![\d:])(?:(\d{1,2}):)?(\d{1,2}):([0-5]\d)(?![\d:])")
+
+
+def comment_signals(comments: list[dict], dur: float, words_by_trigram: dict) -> list[dict]:
+    """Menciones de minuto y citas: [{t, w, likes, text, kind}]."""
+    out = []
+    for c in comments:
+        text = c.get("text") or ""
+        likes = int(c.get("like_count") or 0)
+        w = 1 + math.log1p(likes)
+        found = False
+        for m in TS_RE.finditer(text):
+            h, mi, s = int(m.group(1) or 0), int(m.group(2)), int(m.group(3))
+            t = h * 3600 + mi * 60 + s
+            if 0 < t <= dur:
+                out.append({"t": t, "w": w, "likes": likes, "text": text.strip(), "kind": "minuto"})
+                found = True
+        if found or likes < 2:
+            continue
+        # Cita sin minuto: el comentario repite una frase del streamer. Se exige una coincidencia de 4+ palabras
+        # seguidas (2 trigramas consecutivos) con alguna palabra larga, para no confundir frases hechas.
+        toks = re.findall(r"\w+", norm(text))
+        hits = {}
+        for i in range(len(toks) - 3):
+            t1, t2 = tuple(toks[i:i + 3]), tuple(toks[i + 1:i + 4])
+            if not any(len(x) >= 4 and x not in STOP for x in toks[i:i + 4]):
+                continue
+            for ta in words_by_trigram.get(t1, []):
+                if any(0 <= tb - ta <= 2.5 for tb in words_by_trigram.get(t2, [])):
+                    hits[round(ta)] = hits.get(round(ta), 0) + 1
+        if 0 < len(hits) <= 2:  # una cita que aparece en muchos sitios no localiza nada
+            for t in hits:
+                # likes de un comentario general no son likes "al momento": peso limitado
+                out.append({"t": t, "w": 0.4 * min(w, 4.0), "likes": likes, "text": text.strip(), "kind": "cita"})
+    return out
+
+
+def window_text(words: list, a: float, b: float) -> str:
+    return " ".join(w for s, e, w in words if a <= s < b)
+
+
+def score_windows(dur: float, words: list, tags: list, csig: list, heat: list,
+                  extra: dict[str, list[float]]) -> list[dict]:
+    starts = [i * STEP for i in range(int(max(0.0, dur - WIN) // STEP) + 1)]
+    counts = [sum(1 for s, _, _ in words if a <= s < a + WIN) for a in starts]
+    nz = [c for c in counts if c]
+    mean = sum(nz) / len(nz) if nz else 0
+    std = (sum((c - mean) ** 2 for c in nz) / len(nz)) ** 0.5 if nz else 1
+    # ráfagas de repetición: misma palabra (≥3 letras) 3+ veces en 3 s
+    bursts = []
+    nw = [(s, norm(w).strip("¿?¡!.,")) for s, _, w in words]
+    i = 0
+    while i < len(nw):
+        s0, w0 = nw[i]
+        if len(w0) >= 3 and w0 not in STOP:
+            n = sum(1 for s, w in nw[i:i + 12] if w == w0 and s - s0 <= 3.0)
+            if n >= 3:
+                bursts.append((s0, w0, n))
+                i += n
+                continue
+        i += 1
+    out = []
+    for a, cnt in zip(starts, counts):
+        b = a + WIN
+        text = norm(window_text(words, a, b))
+        r = sum(text.count(p) for p in REACTION)
+        sw = text.count("***")
+        laughs = sum(1 for t, g in tags if a <= t < b and g.startswith("risa"))
+        rep = sum(1 for t, _, _ in bursts if a <= t < b)
+        z = (cnt - mean) / std if std else 0.0
+        c = sum(x["w"] for x in csig if a - 5 <= x["t"] < b + 5)
+        h = max([v for (s, e, v) in heat if s < b and e > a] or [0.0])
+        ed = sum(1 for t in extra.get("editor", []) if a <= t < b)
+        lp = sum(1 for t in extra.get("loud", []) if a <= t < b)
+        score = 3.0 * c + 6.0 * h + 1.0 * r + 1.5 * laughs + 1.2 * rep + 0.6 * sw + 0.5 * max(0.0, z) \
+            + 2.0 * min(ed, 2) + 0.8 * min(lp, 3)
+        if a < INTRO_SECS:  # el avance del editor repite escenas que salen después
+            score *= 0.5
+        out.append({"a": a, "b": b, "score": round(score, 2), "C": round(c, 2), "H": round(h, 2), "R": r,
+                    "L": laughs, "Rep": rep, "Sw": sw, "Z": round(z, 2), "Ed": ed, "Lp": lp,
+                    "bursts": [w for t, w, n in bursts if a <= t < b]})
+    return out
+
+
+def boundaries(words: list, center: float, dur: float, ctimes: list[float] | None = None) -> tuple[float, float, str]:
+    """Inicio en la frase de planteamiento anterior (o tras la última pausa); fin tras la última reacción.
+    Los minutos que cita la gente suelen marcar el inicio del remate: el final nunca queda antes de minuto + 8 s."""
+    start, why = None, ""
+    cand = []
+    for i in range(len(words)):
+        s = words[i][0]
+        if center - 45 <= s <= center - 3:
+            seq = norm(" ".join(w for _, _, w in words[i:i + 5]))
+            for p in SETUP:
+                if seq.startswith(p):
+                    cand.append((s, p))
+    if cand:
+        start, why = cand[-1][0] - 0.4, f"planteamiento «{cand[-1][1]}»"
+    else:
+        prev = [w for w in words if w[0] <= center]
+        start = max(0.0, center - 12)
+        for j in range(len(prev) - 1, 0, -1):
+            if prev[j][0] - prev[j - 1][1] >= 2.5 and prev[j][0] <= center - 8:
+                start, why = prev[j][0] - 0.3, "tras una pausa"
+                break
+        if not why:
+            why = "12 s antes del pico"
+    near = [t for t in (ctimes or []) if center - 15 <= t <= center + 25]
+    end_min = max([center + 7.5] + [t + 8.0 for t in near])
+    end = min(dur, end_min + 2)
+    after = [w for w in words if w[0] >= center]
+    for j in range(len(after) - 1):
+        if after[j][1] >= end_min and after[j + 1][0] - after[j][1] >= 2.0:
+            end = after[j][1] + 0.4
+            break
+        if after[j][0] > end_min + 25:
+            end = after[j][1] + 0.4
+            break
+    return max(0.0, start), min(dur, max(end, end_min)), why
+
+
+def category(text: str, ctexts: list[str], tags: list[str]) -> tuple[str, dict]:
+    hits = {k: 0 for k in CATEGORIES}
+    t = norm(text + " " + " ".join(ctexts))
+    for k, words in CATEGORIES.items():
+        hits[k] = sum(t.count(w) for w in words)
+    # [música] también aparece cuando el editor pone fondo: solo cuenta si es abundante
+    n_music = sum(1 for g in tags if g.startswith("music"))
+    hits["radio"] += n_music // 3
+    best = max(hits, key=hits.get)
+    return (best if hits[best] > 0 else "momentos"), hits
+
+
+# ---------------------------------------------------------------- afinado con media descargada
+def media_signals(spec: str, streamer: str | None) -> dict[str, list[float]]:
+    path, _, off = spec.partition("@")
+    off = float(off or 0)
+    ff = tool("ffmpeg")
+    res = subprocess.run([ff, "-hide_banner", "-nostats", "-i", path, "-af", "ebur128=framelog=verbose",
+                          "-f", "null", "-"], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    ms = [(float(m.group(1)), float(m.group(2)))
+          for m in re.finditer(r"t:\s*([\d.]+).*?M:\s*(-?[\d.]+)", res.stderr)]
+    integ = re.findall(r"I:\s*(-?[\d.]+) LUFS", res.stderr)
+    loud = []
+    if ms and integ:
+        thr = float(integ[-1]) + 6.0
+        last = -9.0
+        for t, m in ms:
+            if m > thr and t - last > 1.5:
+                loud.append(off + t)
+                last = t
+    editor = []
+    if streamer:
+        info = gs.probe(Path(path))
+        face, _, _, _ = gs.load_layout(streamer)
+        f = gs.scale_rect(face, info)
+        for s, e in gs.detect_nocam(ff, Path(path), 0.0, info["duration"], f, 10):
+            editor.append(off + (s + e) / 2)
+    print(f"[info] {Path(path).name}: {len(loud)} picos de volumen, {len(editor)} planos del editor.")
+    return {"loud": loud, "editor": editor}
+
+
+# ---------------------------------------------------------------- informe
+def merge_ranges(ranges: list[tuple[float, float]], pad: float, dur: float) -> list[tuple[float, float]]:
+    rs = sorted((max(0.0, a - pad), min(dur, b + pad)) for a, b in ranges)
+    out = []
+    for a, b in rs:
+        if out and a <= out[-1][1] + 5:
+            out[-1] = (out[-1][0], max(out[-1][1], b))
+        else:
+            out.append((a, b))
+    return out
+
+
+def main() -> None:
+    for s in (sys.stdout, sys.stderr):
+        try:
+            s.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+    ap = argparse.ArgumentParser(description="Momentos con potencial viral de un vídeo largo.")
+    ap.add_argument("url", nargs="?")
+    ap.add_argument("--pendientes", action="store_true",
+                    help="analizar los enlaces '- [ ] URL' de ENLACES.md y marcarlos como '- [x]'")
+    ap.add_argument("--top", type=int, default=15)
+    ap.add_argument("--comments", type=int, default=600, help="comentarios top a analizar")
+    ap.add_argument("--lang", default="es")
+    ap.add_argument("--out", help="carpeta de salida (por defecto creadores/<autor>/fuentes/<id>)")
+    ap.add_argument("--media", action="append", default=[],
+                    help="sección descargada ARCHIVO@SEGUNDO_INICIO para afinar con volumen y planos del editor")
+    ap.add_argument("--streamer", help="autor (clave de streamers.json). Por defecto se detecta por el canal")
+    a = ap.parse_args()
+    ensure_ffmpeg_on_path()
+    if a.pendientes:
+        run_pending(a)
+    elif a.url:
+        scout_one(a.url, a)
+    else:
+        ap.error("falta la URL (o usa --pendientes)")
+
+
+# ---------------------------------------------------------------- autor y bandeja de enlaces
+ENLACES = ROOT / "ENLACES.md"
+PENDING_RE = re.compile(r"^(\s*[-*]\s*)\[ \]\s*(https?://\S+)")
+
+
+def _alnum(s: str | None) -> str:
+    return re.sub(r"[^a-z0-9]", "", norm(s or ""))
+
+
+def detect_author(info: dict, explicit: str | None, hint: str | None = None) -> str:
+    """--streamer > canal del vídeo (canales/handle de streamers.json) > título de sección de ENLACES.md > _otros."""
+    if explicit:
+        return gs.autor_key(explicit)
+    try:
+        data = json.loads(gs.STREAMERS.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        data = {}
+    known = {k: {_alnum(x) for x in [k, e.get("handle", ""), *e.get("canales", [])] if _alnum(x)}
+             for k, e in data.items() if isinstance(e, dict) and not k.startswith("_") and k != "default"}
+    seen = {_alnum(info.get(k)) for k in ("channel", "uploader", "uploader_id", "channel_id")} - {""}
+    for key, names in known.items():
+        if seen & names:
+            return key
+    if hint:
+        h = _alnum(hint)
+        for key, names in known.items():
+            if h in names:
+                return key
+    print(f"[aviso] No reconozco el canal ({info.get('channel')} / {info.get('uploader_id')}): va a creadores/_otros. "
+          "Añádelo a 'canales' en streamers.json o usa --streamer.")
+    return "_otros"
+
+
+def run_pending(a: argparse.Namespace) -> None:
+    if not ENLACES.exists():
+        sys.exit(f"[error] No existe {ENLACES.name}")
+    lines = ENLACES.read_text(encoding="utf-8").splitlines()
+    done, section = 0, None
+    for i, ln in enumerate(lines):
+        if ln.startswith("## "):
+            section = ln[3:].strip()
+            continue
+        m = PENDING_RE.match(ln)
+        if not m:
+            continue
+        url = m.group(2)
+        try:
+            _, out = scout_one(url, a, hint=section)
+        except (Exception, SystemExit) as e:  # noqa: BLE001  (un enlace roto no para los demás)
+            print(f"[error] {url}: {e}")
+            continue
+        lines[i] = f"{m.group(1)}[x] {url} → `{gs.rel_path(out / 'momentos.md')}`"
+        ENLACES.write_text("\n".join(lines) + "\n", encoding="utf-8")  # se guarda tras cada enlace
+        done += 1
+    print(f"[ok] {done} enlace(s) analizados" if done else "No hay enlaces pendientes en ENLACES.md.")
+
+
+def scout_one(url: str, a: argparse.Namespace, hint: str | None = None) -> tuple[str, Path]:
+    """Analiza un vídeo → creadores/<autor>/fuentes/<id>/momentos.{md,json}. Devuelve (autor, carpeta)."""
+    vid = video_id(url)
+    print(f"[info] {url}: leyendo metadatos y comentarios…")
+    info = fetch_info(url, a.comments)
+    author = detect_author(info, a.streamer, hint)
+    out = Path(a.out) if a.out else gs.autor_dir(author, "fuentes") / vid
+    out.mkdir(parents=True, exist_ok=True)
+    print(f"[info] Autor: {author} → {gs.rel_path(out)}")
+    dur = float(info.get("duration") or 0)
+    vtt = fetch_vtt(url, out, a.lang)
+    words = gs.vtt_words(vtt, 0.0, 0.0, dur) if vtt else []
+    tags = vtt_tags(vtt) if vtt else []
+    if not words:
+        print("[aviso] Sin transcripción: solo cuentan comentarios y heatmap (para Twitch/Kick ver PENDIENTES.md).")
+    tri = {}
+    nws = [(s, re.sub(r"\W+", "", norm(w))) for s, _, w in words]
+    for i in range(len(nws) - 2):
+        tri.setdefault((nws[i][1], nws[i + 1][1], nws[i + 2][1]), []).append(nws[i][0])
+    comments = info.get("comments") or []
+    csig = comment_signals(comments, dur, tri)
+    heat = [(h["start_time"], h["end_time"], float(h["value"])) for h in (info.get("heatmap") or [])]
+    extra: dict[str, list[float]] = {"loud": [], "editor": []}
+    for spec in a.media:
+        for k, v in media_signals(spec, author).items():
+            extra[k] += v
+
+    wins = score_windows(dur, words, tags, csig, heat, extra)
+    picked = []
+    for w in sorted(wins, key=lambda x: -x["score"]):
+        c = (w["a"] + w["b"]) / 2
+        if w["score"] <= 0 or any(abs(c - (p["a"] + p["b"]) / 2) < 30 for p in picked):
+            continue
+        picked.append(w)
+        if len(picked) >= a.top * 2:  # margen: algunos se descartan por solaparse
+            break
+
+    cands = []
+    for w in picked:
+        c = (w["a"] + w["b"]) / 2
+        s, e, why = boundaries(words, c, dur, [x["t"] for x in csig if x["kind"] == "minuto"])
+        if s < INTRO_SECS:
+            why += " · avance del editor (suele repetirse más adelante)"
+        # arcos que se pisan más de la mitad con uno mejor puntuado: es el mismo momento
+        if any(min(e, k["end"]) - max(s, k["start"]) > 0.5 * min(e - s, k["end"] - k["start"]) for k in cands):
+            continue
+        seen_c, cs = set(), []
+        for x in sorted([x for x in csig if s - 5 <= x["t"] <= e + 5], key=lambda x: -x["likes"]):
+            if x["text"] not in seen_c:
+                seen_c.add(x["text"])
+                cs.append(x)
+        if len(cands) >= a.top:
+            break
+        rank = len(cands) + 1
+        cat, hits = category(window_text(words, s, e), [x["text"] for x in cs[:5]],
+                             [g for t, g in tags if s <= t <= e])
+        length = e - s
+        cands.append({
+            "rank": rank, "start": round(s, 1), "end": round(e, 1), "dur": round(length, 1),
+            "peak": [w["a"], w["b"]], "score": w["score"], "category": cat, "category_hits": hits,
+            "start_reason": why, "parts": max(1, math.ceil(length / 59)),
+            "signals": {k: w[k] for k in ("C", "H", "R", "L", "Rep", "Sw", "Z", "Ed", "Lp")},
+            "bursts": w["bursts"], "top_likes": cs[0]["likes"] if cs else 0,
+            "comments": [{"likes": x["likes"], "kind": x["kind"], "text": x["text"][:220]} for x in cs[:3]],
+            "transcript": window_text(words, w["a"], w["b"])[:240],
+        })
+
+    meta = {"id": vid, "url": url, "author": author, "title": info.get("title"), "channel": info.get("channel"),
+            "uploader_id": info.get("uploader_id"), "duration": dur, "views": info.get("view_count"),
+            "comments_analyzed": len(comments), "heatmap": bool(heat), "has_transcript": bool(words),
+            "media": a.media}
+    (out / "momentos.json").write_text(json.dumps({"meta": meta, "candidates": cands}, ensure_ascii=False, indent=2),
+                                       encoding="utf-8")
+
+    L = [f"# Momentos virales — {meta['title']}", "",
+         f"{meta['channel']} ({meta['uploader_id']}) · {mmss(dur)} · {meta['views'] or 0:,} vistas · "
+         f"{len(comments)} comentarios analizados · heatmap: {'sí' if heat else 'no'} · "
+         f"transcripción: {'sí' if words else 'no'}", "",
+         "Puntuación = 3·C (comentarios) + 6·H (heatmap) + R (reacciones) + 1,5·L (risas) + 1,2·Rep (repeticiones) "
+         "+ 0,6·Sw (tacos) + 0,5·Z (ritmo) + 2·Ed (planos del editor) + 0,8·Lp (picos de volumen).", "",
+         "| # | Arco sugerido | Dur. | Punt. | Categoría | Señales | Por qué |", "|---|---|---|---|---|---|---|"]
+    for c in cands:
+        sg = c["signals"]
+        sig = " ".join(f"{k}{v}" for k, v in sg.items() if v)
+        why = (f"💬 {c['top_likes']} likes" if c["top_likes"] else "") + \
+              (f" · repite «{', '.join(c['bursts'][:2])}»" if c["bursts"] else "")
+        parts = f" ({c['parts']} partes)" if c["parts"] > 1 else ""
+        L.append(f"| {c['rank']} | {mmss(c['start'])}–{mmss(c['end'])} | {c['dur']:.0f}s{parts} | {c['score']} | "
+                 f"{c['category']} | {sig} | {why.strip(' ·')} |")
+    L += ["", "## Detalle", ""]
+    for c in cands:
+        L.append(f"**{c['rank']}. {mmss(c['start'])}–{mmss(c['end'])}** · {c['category']} · inicio: {c['start_reason']}")
+        for x in c["comments"]:
+            L.append(f"- 💬 ({x['likes']} likes, {x['kind']}) {x['text'][:160]}")
+        if c["transcript"]:
+            L.append(f"- 🎙️ «{c['transcript'][:200]}»")
+        L.append("")
+    top = merge_ranges([(c["start"], c["end"]) for c in cands[:6]], 8, dur)
+    secs = " ".join(f'--download-sections "*{mmss(x)}-{mmss(y)}"' for x, y in top)
+    L += ["## Descargar solo los mejores tramos", "", "```bash",
+          f'yt-dlp -f "bv*[height<=1080][fps>50]+ba/bv*[height<=1080]+ba" --merge-output-format mp4 {secs} '
+          f'-o "{gs.rel_path(out)}/sec_%(section_start)04d.%(ext)s" "{url}"', "```", "",
+          "Siguiente paso: revisar cada candidato con la skill `enganche` (gancho, primer plano, remate, partes) "
+          "antes de renderizar."]
+    (out / "momentos.md").write_text("\n".join(L) + "\n", encoding="utf-8")
+    print(f"[ok] {out / 'momentos.md'}  ({len(cands)} candidatos)")
+    for c in cands[:10]:
+        print(f"  {c['rank']:>2}. {mmss(c['start'])}–{mmss(c['end'])}  {c['score']:>6}  {c['category']:<20} "
+              f"{('💬' + str(c['top_likes'])) if c['top_likes'] else ''}")
+    return author, out
+
+
+if __name__ == "__main__":
+    main()

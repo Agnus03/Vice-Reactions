@@ -1,0 +1,70 @@
+---
+name: enganche
+description: Reglas y checklist de retención para shorts de clips de streamers (GTA VI): elegir el arco con el explorador de momentos, primer fotograma, gancho (arquetipos), ritmo, remate, finales, partes, títulos y hashtags, y cómo registrar y aprender de cada short. Úsala SIEMPRE antes de renderizar un short (junto con gta-shorts) y cuando el usuario pida mejorar el enganche, la retención o los ganchos, o revisar resultados.
+---
+
+# enganche
+
+Objetivo: que el espectador no deslice en el primer segundo y llegue al final, o lo repita.
+
+**Lee primero `aprendizaje/patrones.md`.** Son las reglas vivas con su evidencia y mandan sobre lo genérico de esta skill. Si existe `aprendizaje/referencias.md`, sus reglas `[ref]` también cuentan.
+
+## 1. Elegir el momento
+- Ejecuta `python scripts/scout.py "<URL>"` → `input/<id>/momentos.md`, sin descargar el vídeo. Señales:
+  - **C**: minutos citados en los comentarios, ponderados por likes.
+  - **H**: heatmap.
+  - **R, L, Rep, Sw, Z**: reacciones, risas, repeticiones, tacos y ritmo de habla.
+  - **Ed, Lp**: planos del editor y picos de volumen, con `--media ARCHIVO@SEGUNDO --streamer X`.
+- Un candidato vale si tiene planteamiento claro (en 1–2 s se entiende qué pasa), escalada, remate visible y reacción del streamer.
+- El minuto que cita la gente suele ser el inicio del remate: **el corte termina después** (≥8 s), nunca antes.
+- El avance del editor (primeros ~45 s) repite escenas posteriores: úsalo solo como pista.
+- No te quedes solo con el top del scout. Los comentarios no ven todo: el clímax de "6 estrellas" no tenía ninguno. Lee también la transcripción.
+- Categorías del canal: `npc`, `glitch`, `radio`, `censurado` (+18), `misiones`, `primeras-impresiones`, `momentos`.
+
+## 2. Checklist antes de renderizar
+1. **Se ve la cara del streamer en el primer fotograma** ([ref 15/15]). Nunca abras con un plano del editor sin cam, un menú o una pantalla negra. Si la historia empieza en uno, adelanta un plano con cam. El cold open es solo una prueba A/B.
+2. **Gancho de texto**: máximo 28 caracteres por línea y 2 líneas, en MAYÚSCULAS. Plantea la situación sin destripar el remate y tiene que cumplirse dentro del clip. Dura 3 s; en A/B, `--hook-secs 5`, porque las referencias lo dejan ≥4 s.
+3. **Voz en ≤1 s y situación planteada en ≤3 s** ([ref 12/15], [ref 11/15]). Lo ideal es empezar en la frase con la que el streamer anuncia algo ("me pasa algo…", "¿qué pasa si…?").
+4. **Nunca más de ~4 s sin algo nuevo en el contenido** (una frase o una acción). Quita el aire muerto con `--keep`, pero no cortes por cortar: las referencias apenas cortan (0,34 cortes/10 s) y manda la toma continua de la reacción.
+5. **Remate dentro y reacción completa**: termina ≤2–3 s después de que empiece la última frase citable ([ref 11/14]). No cortes ninguna palabra: comprueba los tiempos en el `.vtt` o el `.ass`.
+6. **Final**: si es una serie, en suspense con "SIGUE EN LA PARTE n". Si es suelto, en el clímax de la reacción o en bucle (el último plano enlaza con el primero).
+7. **Duración**: la que pida la historia. Cada parte ≤59 s (regla de Content ID de YouTube).
+8. **Subtítulos revisados** con `fix-subs`: nombres propios, jerga y tacos censurados.
+9. **Título y descripción** según §4.
+10. **Ética**: el gancho y el título dicen solo lo que pasa en el clip. Nunca inventes frases del streamer. El crédito (@ y enlace al original) va siempre.
+
+## 3. Arquetipos de gancho (`--hook-type`)
+| Tipo | Fórmula | Ejemplo real del canal |
+|---|---|---|
+| `pregunta` | ¿SE PUEDE … EN GTA 6? | ¿SE PUEDE PASAR UN ARMA POR EL AEROPUERTO DE GTA 6? |
+| `esto-pasa` | ESTO PASA SI … | ESTO PASA SI TIENES 6 ESTRELLAS EN GTA 6 |
+| `curiosidad` | … Y PASÓ ESTO / … Y VOLVIÓ | PIDIÓ UN UBER EN GTA 6 Y PASÓ ESTO |
+| `resultado` | el resultado, sin el cómo | SE ROBÓ UN AVIÓN EN GTA 6 |
+| `pov` | POV: … | POV: EL GUARDIA YA NO TE AGUANTA |
+| `llamada` | apela al fan del streamer | RUBIUS NO SE ESPERABA ESTO |
+| `cita` | la frase del remate, que se oye al final | "OYE A MI NO ME GRITES" (referencia, 421 mil vistas) |
+
+Las referencias ([ref 0/6]) no usan preguntas: `pregunta` queda como prueba A/B, no como norma.
+
+Alterna el arquetipo entre shorts parecidos para aprender cuál retiene más. Queda anotado en `aprendizaje/shorts.jsonl`.
+Los nombres de los arquetipos están inspirados en "Viral Hook Generator" de CreatorSkills (calebvbi/creator-skills-samples, CC BY 4.0), adaptados a clips.
+
+## 4. Títulos, descripción y hashtags
+- **Título**: el nombre del streamer y lo que hace, en presente, en 7–12 palabras, con 1–2 emojis al final. Ejemplo: "Rubius roba un caza de la base militar de GTA 6 ✈️💥" ([ref 12/15], [ref 13/14]). En las series se añade solo "(Parte n/m)".
+- **Descripción**: título, crédito, "Vídeo completo: URL" (`--source`) y 5–7 hashtags (#GTA6 #GTAVI, el streamer, la categoría).
+- **Series**: se publican en orden y seguidas. `publish.py` ya impide que salga la parte N antes que la N-1.
+
+## 5. Partes
+- Corta en un giro: lo persiguen, lo derriban, "tanque contra tanque".
+- La parte siguiente empieza en ese punto, o 1–2 s antes para volver a enganchar.
+- El gancho de la parte 2 en adelante resume la situación de ese momento ("LO DERRIBAN… Y SE SUBE A UN TANQUE").
+
+## 6. Aprender de cada short
+- Cada render registra sus rasgos en `aprendizaje/shorts.jsonl` (gancho, tipo, primer plano, cortes, variantes, puntuación del scout, likes del comentario…). Pasa `--hook-type`, `--first-shot`, `--scout-score` y `--comment-likes`.
+- Con métricas (ver `PENDIENTES.md`):
+  - retención a 3 s → fuerza del gancho;
+  - % visto completo → ritmo y final;
+  - puntos de caída → qué pasaba en ese segundo (aire muerto, corte, texto tapado).
+  - Escribe o ajusta la regla en `aprendizaje/patrones.md` con su evidencia `[propio n=…]`.
+- El feedback del usuario ("me gusta", "esto no") se guarda en `patrones.md` como `[usuario]`.
+- **A/B, solo variantes sutiles**: zoom a la cara en el pico (`--punch-in`), barra de progreso (`--progress-bar`), cold open, tipo de gancho. Cambia una sola cosa por pareja de shorts parecidos y anótalo.

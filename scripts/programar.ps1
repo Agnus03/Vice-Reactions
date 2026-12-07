@@ -12,7 +12,9 @@ if ($Quitar) {
     return
 }
 
-$py = Join-Path $env:LOCALAPPDATA "Programs\Python\Python312\python.exe"
+# pythonw.exe: sin ventana de consola (no salta en medio de una partida). Todo queda en logs\publicar.log.
+$py = Join-Path $env:LOCALAPPDATA "Programs\Python\Python312\pythonw.exe"
+if (-not (Test-Path $py)) { $py = Join-Path $env:LOCALAPPDATA "Programs\Python\Python312\python.exe" }
 if (-not (Test-Path $py)) { throw "No encuentro Python en $py" }
 $action = New-ScheduledTaskAction -Execute $py -WorkingDirectory $root `
     -Argument "-I -W ignore `"$root\scripts\publish.py`" run --log"
@@ -23,6 +25,6 @@ $settings = New-ScheduledTaskSettingsSet -WakeToRun -StartWhenAvailable -AllowSt
 foreach ($h in 12, 19) {
     $trigger = New-ScheduledTaskTrigger -Daily -At ("{0}:00" -f $h)
     Register-ScheduledTask -TaskName "Vice Reactions ${h}h" -Action $action -Trigger $trigger -Settings $settings `
-        -Description "Publica 1 short aprobado de creadores/*/cola en YouTube, TikTok, Instagram y Facebook" -Force | Out-Null
+        -Description "Publica 1 short aprobado de creadores/*/cola en YouTube, Instagram y Facebook (TikTok: pack semanal)" -Force | Out-Null
     Write-Host "[ok] Tarea 'Vice Reactions ${h}h' a las ${h}:00 (registro en logs\publicar.log)"
 }

@@ -100,6 +100,19 @@ def video_id(url: str) -> str:
 
 
 # ---------------------------------------------------------------- datos de YouTube
+INFO_KEYS = ("id", "title", "channel", "channel_id", "uploader", "uploader_id", "duration", "view_count",
+             "heatmap", "comments", "chapters")
+
+
+def cached_info(vid: str) -> tuple[dict | None, Path | None]:
+    for p in gs.CREATORS.glob(f"*/fuentes/{vid}/info.json"):
+        try:
+            return json.loads(p.read_text(encoding="utf-8")), p
+        except ValueError:
+            pass
+    return None, None
+
+
 def fetch_info(url: str, max_comments: int) -> dict:
     """Metadatos + comentarios top (sin escribir archivos)."""
     cmd = [tool("yt-dlp"), "--no-warnings", "--skip-download", "--write-comments", "-j",
@@ -322,7 +335,10 @@ def main() -> None:
     ap.add_argument("url", nargs="?")
     ap.add_argument("--pendientes", action="store_true",
                     help="analizar los enlaces '- [ ] URL' de ENLACES.md y marcarlos como '- [x]'")
-    ap.add_argument("--top", type=int, default=15)
+    ap.add_argument("--top", type=int, default=8, help="máximo de candidatos (mejor pocos y buenos)")
+    ap.add_argument("--min-score", type=float,
+                    help="fracción de la puntuación del mejor que hay que superar (por defecto 0.4)")
+    ap.add_argument("--refrescar", action="store_true", help="volver a pedir metadatos y comentarios a YouTube")
     ap.add_argument("--comments", type=int, default=600, help="comentarios top a analizar")
     ap.add_argument("--lang", default="es")
     ap.add_argument("--out", help="carpeta de salida (por defecto creadores/<autor>/fuentes/<id>)")
@@ -399,11 +415,18 @@ def run_pending(a: argparse.Namespace) -> None:
 def scout_one(url: str, a: argparse.Namespace, hint: str | None = None) -> tuple[str, Path]:
     """Analiza un vídeo → creadores/<autor>/fuentes/<id>/momentos.{md,json}. Devuelve (autor, carpeta)."""
     vid = video_id(url)
-    print(f"[info] {url}: leyendo metadatos y comentarios…")
-    info = fetch_info(url, a.comments)
+    info, cached = (None, None) if a.refrescar else cached_info(vid)
+    if info:
+        print(f"[info] {url}: uso los metadatos y comentarios guardados ({gs.rel_path(cached)}; --refrescar para volver a pedirlos)")
+    else:
+        print(f"[info] {url}: leyendo metadatos y comentarios…")
+        info = fetch_info(url, a.comments)
     author = detect_author(info, a.streamer, hint)
     out = Path(a.out) if a.out else gs.autor_dir(author, "fuentes") / vid
     out.mkdir(parents=True, exist_ok=True)
+    if not cached:  # solo lo que usa el scout (el JSON completo de yt-dlp pesa megas)
+        (out / "info.json").write_text(json.dumps({k: info.get(k) for k in INFO_KEYS}, ensure_ascii=False),
+                                       encoding="utf-8")
     print(f"[info] Autor: {author} → {gs.rel_path(out)}")
     dur = float(info.get("duration") or 0)
     vtt = fetch_vtt(url, out, a.lang)
@@ -424,10 +447,13 @@ def scout_one(url: str, a: argparse.Namespace, hint: str | None = None) -> tuple
             extra[k] += v
 
     wins = score_windows(dur, words, tags, csig, heat, extra)
+    best = max((w["score"] for w in wins), default=0)
+    # Calidad antes que cantidad: solo momentos con al menos un % de la fuerza del mejor (por defecto 40 %).
+    thr = best * (a.min_score if a.min_score is not None else 0.4)
     picked = []
     for w in sorted(wins, key=lambda x: -x["score"]):
         c = (w["a"] + w["b"]) / 2
-        if w["score"] <= 0 or any(abs(c - (p["a"] + p["b"]) / 2) < 30 for p in picked):
+        if w["score"] <= 0 or w["score"] < thr or any(abs(c - (p["a"] + p["b"]) / 2) < 30 for p in picked):
             continue
         picked.append(w)
         if len(picked) >= a.top * 2:  # margen: algunos se descartan por solaparse
@@ -453,10 +479,30 @@ def scout_one(url: str, a: argparse.Namespace, hint: str | None = None) -> tuple
         cat, hits = category(window_text(words, s, e), [x["text"] for x in cs[:5]],
                              [g for t, g in tags if s <= t <= e])
         length = e - s
+        promesa = (w["a"] + w["b"]) / 2  # lo que el título tiene que describir: tiene que verse aquí
+        if length <= 60:
+            tipo, sugerencia, parts = "suelta", "historia suelta: 1 short", 1
+        else:
+            # Partes SOLO si hay varios remates propios (picos separados ≥20 s); si no, recortar a ≤60 s.
+            picos = []
+            for x in sorted((x for x in wins if s <= (x["a"] + x["b"]) / 2 <= e and x["score"] >= 0.5 * w["score"]),
+                            key=lambda x: -x["score"]):
+                cx = (x["a"] + x["b"]) / 2
+                if all(abs(cx - q) >= 20 for q in picos):
+                    picos.append(cx)
+            if len(picos) >= 2 and length > 75:
+                parts = min(3, len(picos), math.ceil(length / 59))
+                tipo = "larga"
+                sugerencia = (f"{parts} partes: remates en " + ", ".join(mmss(q) for q in sorted(picos)[:parts]))
+            else:
+                parts = 1
+                t0 = max(s, min(promesa - 40, e - 60))
+                tipo, sugerencia = "larga", f"recortar a ≤60 s ({mmss(t0)}–{mmss(min(e, t0 + 60))}); sobra el resto"
         cands.append({
             "rank": rank, "start": round(s, 1), "end": round(e, 1), "dur": round(length, 1),
             "peak": [w["a"], w["b"]], "score": w["score"], "category": cat, "category_hits": hits,
-            "start_reason": why, "parts": max(1, math.ceil(length / 59)),
+            "start_reason": why, "parts": parts, "tipo": tipo, "sugerencia": sugerencia,
+            "promesa": round(promesa, 1),
             "signals": {k: w[k] for k in ("C", "H", "R", "L", "Rep", "Sw", "Z", "Ed", "Lp")},
             "bursts": w["bursts"], "top_likes": cs[0]["likes"] if cs else 0,
             "comments": [{"likes": x["likes"], "kind": x["kind"], "text": x["text"][:220]} for x in cs[:3]],
@@ -476,24 +522,29 @@ def scout_one(url: str, a: argparse.Namespace, hint: str | None = None) -> tuple
          f"transcripción: {'sí' if words else 'no'}", "",
          "Puntuación = 3·C (comentarios) + 6·H (heatmap) + R (reacciones) + 1,5·L (risas) + 1,2·Rep (repeticiones) "
          "+ 0,6·Sw (tacos) + 0,5·Z (ritmo) + 2·Ed (planos del editor) + 0,8·Lp (picos de volumen).", "",
-         "| # | Arco sugerido | Dur. | Punt. | Categoría | Señales | Por qué |", "|---|---|---|---|---|---|---|"]
+         f"Solo momentos con ≥{(a.min_score if a.min_score is not None else 0.4):.0%} de la fuerza del mejor (calidad antes que cantidad). "
+         "**suelta** = cabe entera en ≤60 s (lo que mejor funciona); **larga** = ver la sugerencia: partes solo si hay "
+         "varios remates propios. **Promesa** = el segundo que el título tiene que describir (sin clickbait).", "",
+         "| # | Arco sugerido | Dur. | Tipo | Punt. | Categoría | Promesa | Señales | Por qué |",
+         "|---|---|---|---|---|---|---|---|---|"]
     for c in cands:
         sg = c["signals"]
         sig = " ".join(f"{k}{v}" for k, v in sg.items() if v)
         why = (f"💬 {c['top_likes']} likes" if c["top_likes"] else "") + \
               (f" · repite «{', '.join(c['bursts'][:2])}»" if c["bursts"] else "")
-        parts = f" ({c['parts']} partes)" if c["parts"] > 1 else ""
-        L.append(f"| {c['rank']} | {mmss(c['start'])}–{mmss(c['end'])} | {c['dur']:.0f}s{parts} | {c['score']} | "
-                 f"{c['category']} | {sig} | {why.strip(' ·')} |")
+        L.append(f"| {c['rank']} | {mmss(c['start'])}–{mmss(c['end'])} | {c['dur']:.0f}s | {c['tipo']} | {c['score']} | "
+                 f"{c['category']} | {mmss(c['promesa'])} | {sig} | {why.strip(' ·')} |")
     L += ["", "## Detalle", ""]
     for c in cands:
-        L.append(f"**{c['rank']}. {mmss(c['start'])}–{mmss(c['end'])}** · {c['category']} · inicio: {c['start_reason']}")
+        L.append(f"**{c['rank']}. {mmss(c['start'])}–{mmss(c['end'])}** · {c['category']} · {c['sugerencia']} · "
+                 f"promesa en {mmss(c['promesa'])} · inicio: {c['start_reason']}")
         for x in c["comments"]:
             L.append(f"- 💬 ({x['likes']} likes, {x['kind']}) {x['text'][:160]}")
         if c["transcript"]:
             L.append(f"- 🎙️ «{c['transcript'][:200]}»")
         L.append("")
-    top = merge_ranges([(c["start"], c["end"]) for c in cands[:6]], 8, dur)
+    # un tramo por candidato elegido (±8 s), fusionando los que se solapan: nada de bajar de más
+    top = merge_ranges([(c["start"], c["end"]) for c in cands], 8, dur)
     secs = " ".join(f'--download-sections "*{mmss(x)}-{mmss(y)}"' for x, y in top)
     L += ["## Descargar solo los mejores tramos", "", "```bash",
           f'yt-dlp -f "bv*[height<=1080][fps>50]+ba/bv*[height<=1080]+ba" --merge-output-format mp4 {secs} '
@@ -503,7 +554,7 @@ def scout_one(url: str, a: argparse.Namespace, hint: str | None = None) -> tuple
     (out / "momentos.md").write_text("\n".join(L) + "\n", encoding="utf-8")
     print(f"[ok] {out / 'momentos.md'}  ({len(cands)} candidatos)")
     for c in cands[:10]:
-        print(f"  {c['rank']:>2}. {mmss(c['start'])}–{mmss(c['end'])}  {c['score']:>6}  {c['category']:<20} "
+        print(f"  {c['rank']:>2}. {mmss(c['start'])}–{mmss(c['end'])}  {c['tipo']:<6} {c['score']:>6}  {c['category']:<20} "
               f"{('💬' + str(c['top_likes'])) if c['top_likes'] else ''}")
     return author, out
 

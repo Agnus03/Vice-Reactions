@@ -1,8 +1,8 @@
 {
-  "_nota": "routes: backend de cada red (youtube | instagram | facebook | tiktok | upload-post | null para desactivarla). tiktok.mode: inbox = borrador en la app (sin auditoría); direct = publica directamente (público solo con la app auditada por TikTok).",
+  "_nota": "routes: backend de cada red (youtube | instagram | facebook | tiktok | upload-post | null para desactivarla). TikTok va a null: no aprueba apps de uso privado, así que se programa a mano en TikTok Studio con 'publish.py tiktok-semana' (carpeta y horas en tiktok_studio). tiktok.mode solo se usa si routes.tiktok = 'tiktok' (borradores).",
   "routes": {
     "youtube": "youtube",
-    "tiktok": "tiktok",
+    "tiktok": null,
     "instagram": "instagram",
     "facebook": "facebook"
   },
@@ -16,5 +16,15 @@
     "privacy_level": "PUBLIC_TO_EVERYONE"
   },
   "graph_version": "v23.0",
-  "max_per_run": 1
+  "max_per_run": 1,
+  "tiktok_studio": {
+    "carpeta": "~/Videos/Vice Reactions TikTok",
+    "horas": [
+      "12:00",
+      "19:00"
+    ],
+    "dias": 7
+  },
+  "borrar_tras_publicar": true,
+  "carpeta_subir": "~/Videos/Vice Reactions/para_subir"
 }

@@ -17,5 +17,6 @@ Para procesarlos: `python scripts/scout.py --pendientes`, o pídemelo en una ses
 ## DaniRep
 
 ## DjMaRiiO
+- [x] https://www.youtube.com/watch?v=biUVW6Q0f2g → `creadores/djmariio/fuentes/biUVW6Q0f2g/momentos.md` (momentos elegidos por el usuario: 3:41:35, 4:11:00, 4:43:50, 7:20:19, 9:46:40, 9:51:40)
 
 ## Speed

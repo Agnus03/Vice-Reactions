@@ -455,6 +455,7 @@ def main():
 
     if "perfil" in pngs:
         convert(ff, pngs["perfil"], OUT / "youtube" / "perfil_800x800.png", 800)
+        convert(ff, pngs["perfil"], OUT / "icono_app_1024x1024.png", 1024)  # icono de las apps de Meta y TikTok
         for red in ("tiktok", "instagram", "facebook"):
             convert(ff, pngs["perfil"], OUT / red / "perfil_1080x1080.png")
     if "perfil_circular" in pngs:

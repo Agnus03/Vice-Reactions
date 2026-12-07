@@ -63,10 +63,12 @@ La app puede quedarse en **modo desarrollo**: sirve para publicar en tus propias
    TIKTOK_CLIENT_SECRET=...
    ```
 6. Ejecuta `python scripts/auth.py tiktok`: se abre TikTok en el navegador, inicias sesión con la cuenta del canal y aceptas.
-7. **Mientras la app no esté auditada**, `publish_config.json` → `"tiktok": {"mode": "inbox"}`:
-   - el short llega como **borrador** a la bandeja de la app de TikTok (notificación);
-   - lo abres, pegas el texto (sale en el log y en el `.json` del short) y publicas.
-   - Cuando TikTok apruebe la app (*Submit for review*, necesita URLs públicas de privacidad y términos), cambia a `"mode": "direct"` y se publica solo.
+7. **TikTok no se publica solo.** TikTok no aprueba herramientas de uso privado que suben a tus propias cuentas (no envíes la app a revisión), y los borradores del Sandbox no llegaron a la app. Por eso `routes.tiktok` está en `null` y TikTok se **programa una vez por semana en TikTok Studio**:
+   - `python scripts/publish.py tiktok-semana --abrir` → crea `~/Videos/Vice Reactions TikTok/semana_AAAA-MM-DD/` con los vídeos numerados (enlaces duros: no ocupan espacio extra), `textos.txt` y `PROGRAMAR.html` (día, hora y botón para copiar la descripción).
+   - En TikTok Studio (`tiktok.com/tiktokstudio/upload`, cuenta vicereactionsco): subir → pegar la descripción → *Programar* con el día y la hora de la tarjeta.
+   - Entran los shorts **aprobados** (o ya publicados en las otras redes) que aún no estén en TikTok. Si apruebas más, repite el comando y rellena las horas libres de la semana. TikTok deja programar hasta 10 días antes.
+   - Si algún día quieres que TikTok se publique solo: Upload-Post (de pago, `routes.tiktok = "upload-post"`).
+   - Si la autorización da `non_sandbox_target`, el navegador tiene otra cuenta de TikTok iniciada: abre el enlace que imprime el script (también en `logs/tiktok_auth_url.txt`) en la ventana donde esté la cuenta del canal.
 
 Si la autorización de TikTok da error de `code_challenge`, añade `TIKTOK_PKCE=s256` a `.env` y repite.
 

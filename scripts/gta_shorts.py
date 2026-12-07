@@ -16,6 +16,8 @@ Ejemplos:
 from __future__ import annotations
 
 import argparse
+import atexit
+import hashlib
 import json
 import os
 import re
@@ -85,6 +87,54 @@ def run(cmd: list[str], cwd: Path | None = None, capture: bool = False) -> subpr
             sys.stderr.write(res.stderr[-3000:])
         sys.exit(f"[error] Falló: {cmd[0]} (código {res.returncode})")
     return res
+
+
+_HWDEC: dict[str, list[str]] = {}
+_NVENC: bool | None = None
+
+
+def hw_in(ff: str, src: Path) -> list[str]:
+    """Opciones de entrada para decodificar con la GPU (AV1/H.264 de YouTube en la RTX: libera la CPU).
+    Se prueba una vez por fuente; si falla, se decodifica por CPU como siempre. GTA_NO_HWDEC=1 lo desactiva."""
+    key = str(src)
+    if key not in _HWDEC:
+        _HWDEC[key] = []
+        if os.environ.get("GTA_NO_HWDEC") != "1":
+            for acc in ("cuda", "d3d11va"):
+                r = subprocess.run([ff, "-v", "error", "-hwaccel", acc, "-t", "0.3", "-i", str(src),
+                                    "-an", "-f", "null", "-"], capture_output=True, text=True, errors="replace")
+                if r.returncode == 0 and "fail" not in r.stderr.lower():
+                    _HWDEC[key] = ["-hwaccel", acc]
+                    break
+    return _HWDEC[key]
+
+
+def nvenc_ok(ff: str) -> bool:
+    """¿Funciona h264_nvenc? (comprobado con una codificación de prueba de 0,1 s)."""
+    global _NVENC
+    if _NVENC is None:
+        r = subprocess.run([ff, "-v", "error", "-f", "lavfi", "-i", "color=s=256x256:d=0.1", "-c:v", "h264_nvenc",
+                            "-f", "null", "-"], capture_output=True)
+        _NVENC = r.returncode == 0
+    return _NVENC
+
+
+def cache_get(cache: Path | None, key: str):
+    try:
+        return json.loads(cache.read_text(encoding="utf-8")).get(key) if cache and cache.exists() else None
+    except (OSError, ValueError):
+        return None
+
+
+def cache_put(cache: Path | None, key: str, value) -> None:
+    if not cache:
+        return
+    try:
+        data = json.loads(cache.read_text(encoding="utf-8")) if cache.exists() else {}
+    except (OSError, ValueError):
+        data = {}
+    data[key] = value
+    cache.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
 
 
 def tsec(value: str) -> float:
@@ -251,13 +301,18 @@ def blur_branch(inp: str, out: str, info: dict, zoom: float, blur_en: str | None
     return fl, y0, gh
 
 
-def detect_nocam(ff: str, src: Path, ss: float, dur: float, f: dict, fps: int) -> list[tuple[float, float]]:
+def detect_nocam(ff: str, src: Path, ss: float, dur: float, f: dict, fps: int,
+                 cache: Path | None = None, key: str = "") -> list[tuple[float, float]]:
     """Tramos (relativos al clip) en los que la facecam NO está en su sitio: planos del editor sin cam,
     cam ampliada, notificaciones a pantalla completa... Compara cada fotograma de la zona de la cam
     con la mediana del clip (el fondo de la habitación del streamer es casi fijo)."""
     import numpy as np  # type: ignore
+    if key and (hit := cache_get(cache, key)) is not None:
+        print("[info] Planos sin facecam: reutilizo el análisis guardado (cache.json).")
+        return [tuple(x) for x in hit]
+    fps = min(fps, 20)  # 50 ms de precisión basta para marcar planos; 3× menos fotogramas que analizar
     vf = f"fps={fps},{crop_expr(f)},scale=32:20:flags=area,format=rgb24"
-    res = subprocess.run([ff, "-v", "error", "-ss", f"{ss:.3f}", "-t", f"{dur:.3f}", "-i", str(src),
+    res = subprocess.run([ff, "-v", "error", *hw_in(ff, src), "-ss", f"{ss:.3f}", "-t", f"{dur:.3f}", "-i", str(src),
                           "-vf", vf, "-f", "rawvideo", "-"], capture_output=True)
     if res.returncode != 0 or not res.stdout:
         print("[aviso] No pude analizar la facecam; sigo sin detección.")
@@ -285,6 +340,8 @@ def detect_nocam(ff: str, src: Path, ss: float, dur: float, f: dict, fps: int) -
             i += 1
     half = 0.5 / fps
     out = [(max(0.0, s / fps - half), (e + 1) / fps - half) for s, e in segs if e - s + 1 >= min_len]
+    if key:
+        cache_put(cache, key, out)
     if out:
         print("[info] Planos sin facecam (se muestran completos sobre fondo desenfocado): "
               + ", ".join(f"{s:.2f}–{e:.2f}s" for s, e in out))
@@ -488,6 +545,21 @@ def ass_to_final(src: Path, dst: Path, lead: float, pieces: list[tuple[float, fl
     dst.write_text("\n".join(out), encoding="utf-8-sig")
 
 
+STICKER = 380  # px del recorte redondo (con el borde blanco) de --imagen
+
+
+def make_sticker(ff: str, src: Path, out: Path) -> Path:
+    """Foto → "pegatina" de meme: recorte cuadrado al centro, círculo, borde blanco y un poco girada."""
+    r, ph = STICKER // 2, STICKER - 36
+    g = (f"[0:v]crop='min(iw,ih)':'min(iw,ih)',scale={ph}:{ph}:flags=lanczos,format=rgba,"
+         f"geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='255*lt(hypot(X-{ph / 2},Y-{ph / 2}),{ph / 2 - 1})'[ph];"
+         f"color=white:s={STICKER}x{STICKER},format=rgba,"
+         f"geq=r=255:g=255:b=255:a='255*lt(hypot(X-{r},Y-{r}),{r - 1})'[ring];"
+         f"[ring][ph]overlay=18:18,rotate=-0.08:c=none:ow=rotw(0.08):oh=roth(0.08)")
+    run([ff, "-y", "-v", "error", "-i", str(src), "-filter_complex", g, "-frames:v", "1", str(out)])
+    return out
+
+
 def build_keep(ff: str, src: Path, ss: float, keep: list[tuple[float, float]], tmp: Path, nvenc: bool) -> Path:
     """Cortes en salto: une los tramos de --keep (relativos al inicio del clip) EN EL ORDEN DADO en un
     intermedio de alta calidad, que pasa a ser la fuente del render. Cada tramo es una entrada propia
@@ -496,11 +568,16 @@ def build_keep(ff: str, src: Path, ss: float, keep: list[tuple[float, float]], t
     n = len(keep)
     ins: list[str] = []
     for a0, b0 in keep:
-        ins += ["-ss", f"{ss + a0:.3f}", "-t", f"{b0 - a0:.3f}", "-i", str(src)]
-    graph = ";".join(f"[{i}:v]setpts=PTS-STARTPTS[v{i}];[{i}:a]asetpts=PTS-STARTPTS[a{i}]" for i in range(n)) \
+        ins += [*hw_in(ff, src), "-ss", f"{ss + a0:.3f}", "-t", f"{b0 - a0:.3f}", "-i", str(src)]
+    # 40 ms de fundido de audio en cada borde: el corte en salto no da "clic" y suena natural.
+    fd = 0.04
+    graph = ";".join(f"[{i}:v]setpts=PTS-STARTPTS[v{i}];[{i}:a]asetpts=PTS-STARTPTS,"
+                     f"afade=t=in:st=0:d={fd},afade=t=out:st={max(0.0, b0 - a0 - fd):.3f}:d={fd}[a{i}]"
+                     for i, (a0, b0) in enumerate(keep)) \
         + ";" + "".join(f"[v{i}][a{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=1[v][a]"
-    venc = (["-c:v", "h264_nvenc", "-preset", "p5", "-rc", "vbr", "-cq", "12", "-b:v", "0"] if nvenc
-            else ["-c:v", "libx264", "-preset", "veryfast", "-crf", "12"])
+    # intermedio: calidad alta pero no casi sin pérdida (cq 12 eran ~38 Mbps en %TEMP%)
+    venc = (["-c:v", "h264_nvenc", "-preset", "p5", "-rc", "vbr", "-cq", "16", "-b:v", "0"] if nvenc
+            else ["-c:v", "libx264", "-preset", "veryfast", "-crf", "16"])
     out = tmp / "keep.mkv"
     run([ff, "-y", "-v", "error", *ins,
          "-filter_complex", graph, "-map", "[v]", "-map", "[a]", *venc, "-c:a", "pcm_s16le", str(out)])
@@ -580,15 +657,22 @@ def cmd_calibrate(a: argparse.Namespace) -> None:
     print(f"  Proporción ideal: facecam {W}:{TOP_H} (≈1.69), gameplay {W}:{BOT_H} (≈0.84).")
 
 
-def loudnorm_measure(ff: str, src: Path, ss: float, dur: float, af_pre: str) -> dict:
+def loudnorm_measure(ff: str, src: Path, ss: float, dur: float, af_pre: str,
+                     cache: Path | None = None, key: str = "") -> dict:
     af = (af_pre + "," if af_pre else "") + \
         f"loudnorm=I={TARGET_LUFS}:TP={TARGET_TP}:LRA={TARGET_LRA}:print_format=json"
+    ck = f"{key}|{af}" if key else ""
+    if ck and (hit := cache_get(cache, ck)) is not None:
+        return hit
     res = run([ff, "-hide_banner", "-ss", f"{ss:.3f}", "-t", f"{dur:.3f}", "-i", str(src),
                "-vn", "-af", af, "-f", "null", "-"], capture=True)
     m = re.search(r"\{[^{}]*\"input_i\"[^{}]*\}", res.stderr, re.S)
     if not m:
         sys.exit("[error] No pude medir la sonoridad.")
-    return json.loads(m.group(0))
+    meas = json.loads(m.group(0))
+    if ck:
+        cache_put(cache, ck, meas)
+    return meas
 
 
 def log_short(rec: dict) -> None:
@@ -649,6 +733,14 @@ def cmd_render(a: argparse.Namespace) -> None:
     ff = need("ffmpeg")
     src = Path(a.input)
     info = probe(src)
+    # GPU por defecto (NVENC); --cpu fuerza libx264. --nvenc se mantiene por compatibilidad con las recetas.
+    a.nvenc = not a.cpu and nvenc_ok(ff)
+    if not a.cpu and not a.nvenc:
+        print("[aviso] NVENC no disponible: codifico con la CPU (libx264).")
+    # Caché de análisis por fuente (planos sin cam, sonoridad): un re-render no vuelve a decodificarlo.
+    st = Path(a.input).stat()
+    cache_file = Path(a.input).resolve().parent / "cache.json"
+    src_key = f"{Path(a.input).name}|{st.st_size}|{int(st.st_mtime)}"
     ss = ss0 = tsec(a.start)
     dur = tsec(a.end) - ss if a.end else tsec(a.duration)
     if dur <= 0:
@@ -672,7 +764,9 @@ def cmd_render(a: argparse.Namespace) -> None:
         if not 1.0 <= lead <= 3.0:
             print(f"[aviso] Cold open de {lead:.1f}s: lo recomendable es 1–3 s (solo el remate).")
     tmp = Path(tempfile.mkdtemp(prefix="gtashorts_"))
+    atexit.register(shutil.rmtree, tmp, True)  # también si el render falla (antes quedaba el keep.mkv)
     segs = [cold] + (keep or [(0.0, clip_dur)]) if cold else keep
+    ana_key = hashlib.sha1(f"{src_key}|{ss0:.3f}|{clip_dur:.3f}|{segs}".encode()).hexdigest()[:16]
     if segs:
         src = build_keep(ff, src, ss, segs, tmp, a.nvenc)
         info = probe(src)
@@ -686,6 +780,14 @@ def cmd_render(a: argparse.Namespace) -> None:
               "bloquea en todo el mundo. Para clips de streamers es más seguro dividir en partes de ≤59 s.")
 
     face, game, handle, entry = load_layout(a.streamer)
+    if a.facecam:  # la cam cambia de sitio en algunos directos (p. ej. arriba en las cinemáticas)
+        if "," in a.facecam:
+            face = dict(zip("xywh", (int(v) for v in a.facecam.split(","))))
+        elif a.facecam in entry.get("facecams", {}):
+            face = entry["facecams"][a.facecam]
+        else:
+            sys.exit(f"[error] --facecam {a.facecam}: usa X,Y,W,H o un nombre de 'facecams' en streamers.json "
+                     f"({', '.join(entry.get('facecams', {})) or 'ninguno'}).")
     f, g = scale_rect(face, info), scale_rect(game, info)
     layout = a.layout or entry.get("layout") or "stack"
     zoom = a.zoom or entry.get("zoom") or 1.0
@@ -716,7 +818,22 @@ def cmd_render(a: argparse.Namespace) -> None:
         # facecam arriba (1080x640) + gameplay abajo (1080x1280)
         game_y0, game_h = TOP_H, BOT_H
         hook_y, sub_y = TOP_H + 60, TOP_H + 420
-        nocam = detect_nocam(ff, src, ss, dur, f, out_fps) if a.auto_cam else []
+        nocam = detect_nocam(ff, src, ss, dur, f, out_fps, cache_file,
+                             f"nocam|{ana_key}|{f}") if a.auto_cam else []
+        # --cam-tramo: en esos tramos la cam está en otro sitio (el streamer la movió); no son planos sin cam.
+        alt = []
+        for spec in a.cam_tramo:
+            if "=" not in spec:
+                sys.exit(f"[error] --cam-tramo {spec}: usa NOMBRE=INICIO-FIN[,INICIO-FIN] (o X,Y,W,H=…)")
+            pos, rng = spec.split("=", 1)
+            rect = (dict(zip("xywh", (int(v) for v in pos.split(",")))) if "," in pos
+                    else entry.get("facecams", {}).get(pos))
+            if not rect:
+                sys.exit(f"[error] --cam-tramo: no hay facecam '{pos}' en streamers.json")
+            alt.append((scale_rect(rect, info), to_final(parse_ranges(rng.split(",")), lead, pieces)))
+        if alt and nocam:
+            cut = [r for _, rs in alt for r in rs]
+            nocam = [(x0, x1) for x0, x1 in nocam if not any(min(x1, b1) - max(x0, a1) > 0 for a1, b1 in cut)]
         top = f"[a]{crop_expr(f)},{fill(W, TOP_H)}"
         if punch:
             # Punch-in: zoom por fotograma a la facecam (escala a 1080·z y recorta el centro a 1080x640).
@@ -725,11 +842,19 @@ def cmd_render(a: argparse.Namespace) -> None:
             top += (f",scale=w='2*trunc({W // 2}*({z}))':h=-2:eval=frame:flags=lanczos,"
                     f"crop={W}:{TOP_H}:x='trunc({W // 2}*({z}))-{W // 2}':"
                     f"y='trunc({TOP_H // 2}*({z}))-{TOP_H // 2}',setsar=1")
-        vchain = [f"[0:v]{fps_f},split={3 if nocam else 2}[a][b]" + ("[c]" if nocam else ""),
-                  top + "[top]",
-                  f"[b]{crop_expr(g)},{fill(W, BOT_H)}"
-                  + (f",boxblur=40:5:enable='{blur_en}'" if blur_en else "") + "[bot]",
-                  "[top][bot]vstack=inputs=2[stk]"]
+        n_alt = len(alt)
+        vchain = [f"[0:v]{fps_f},split={(3 if nocam else 2) + n_alt}[a][b]" + ("[c]" if nocam else "")
+                  + "".join(f"[alt{i}]" for i in range(n_alt)),
+                  top + ("[top0]" if alt else "[top]")]
+        last_top = "top0"
+        for i, (ra, rs) in enumerate(alt):
+            vchain += [f"[alt{i}]{crop_expr(ra)},{fill(W, TOP_H)}[altc{i}]",
+                       f"[{last_top}][altc{i}]overlay=0:0:enable='{enable_expr(rs)}'"
+                       + ("[top]" if i == n_alt - 1 else f"[top{i + 1}]")]
+            last_top = f"top{i + 1}"
+        vchain += [f"[b]{crop_expr(g)},{fill(W, BOT_H)}"
+                   + (f",boxblur=40:5:enable='{blur_en}'" if blur_en else "") + "[bot]",
+                   "[top][bot]vstack=inputs=2[stk]"]
         if nocam:
             # En los planos sin facecam se muestra el fotograma completo (como lo montó el editor).
             fl, _, _ = blur_branch("c", "full", info, 1.0, blur_en, "fb")
@@ -758,6 +883,25 @@ def cmd_render(a: argparse.Namespace) -> None:
         vchain += [f"color=c={BAR_COLOR}:s={W}x{BAR_H}:r={out_fps}:d={dur + 1:.3f}[pbar]",
                    f"[{last}][pbar]overlay=x='{W}*t/{dur:.3f}-{W}':y={by}:eval=frame:shortest=1[pb]"]
         last = "pb"
+    # --imagen RUTA@INICIO-FIN[@TEXTO]: foto "editada" (pegatina redonda con borde blanco) cuando se menciona
+    # a alguien. Va arriba a la derecha del gameplay, sin tapar los subtítulos, con entrada y salida suaves.
+    img_inputs: list[str] = []
+    for k, spec in enumerate(a.imagen):
+        bits = spec.split("@")
+        if len(bits) < 2 or not Path(bits[0]).is_file():
+            sys.exit(f"[error] --imagen {spec}: usa RUTA@INICIO-FIN[@TEXTO] con una imagen que exista")
+        (t0, t1), = to_final(parse_ranges([bits[1]]), lead, pieces)
+        png = make_sticker(ff, Path(bits[0]), tmp / f"sticker{k}.png")
+        img_inputs += ["-loop", "1", "-framerate", str(out_fps), "-t", f"{dur:.3f}", "-i", str(png)]
+        vchain += [f"[{k + 1}:v]format=rgba,fade=in:st={t0:.2f}:d=0.15:alpha=1,"
+                   f"fade=out:st={max(t0, t1 - 0.15):.2f}:d=0.15:alpha=1[sk{k}]",
+                   f"[{last}][sk{k}]overlay=x=W-w-30:y={game_y0 + 10}:eof_action=pass[ov{k}]"]
+        last = f"ov{k}"
+        if len(bits) > 2 and bits[2]:
+            vchain.append(f"[{last}]drawtext=fontfile='{FONT}':text='{ff_text(bits[2].upper())}':fontsize=62:"
+                          f"fontcolor=0xFFD400:borderw=7:bordercolor=black:x=w-{STICKER // 2 + 30}-tw/2:"
+                          f"y={game_y0 + STICKER - 60}:enable='between(t,{t0:.2f},{t1:.2f})'[ovt{k}]")
+            last = f"ovt{k}"
     if a.hook:
         # Impact en mayúsculas ≈ 0,43 em por carácter: más de ~28 caracteres no caben en 1080 px -> 2 líneas.
         lines = hook_lines(a.hook)
@@ -798,7 +942,7 @@ def cmd_render(a: argparse.Namespace) -> None:
         apre.append(f"volume=0:enable='between(t,{r0:.3f},{r1:.3f})'")
     apre_s = ",".join(apre)
 
-    meas = loudnorm_measure(ff, src, ss, dur, apre_s)
+    meas = loudnorm_measure(ff, src, ss, dur, apre_s, cache_file, f"loud|{ana_key}")
     ln = (f"loudnorm=I={TARGET_LUFS}:TP={TARGET_TP}:LRA={TARGET_LRA}:"
           f"measured_I={meas['input_i']}:measured_TP={meas['input_tp']}:"
           f"measured_LRA={meas['input_lra']}:measured_thresh={meas['input_thresh']}:"
@@ -869,13 +1013,16 @@ def cmd_render(a: argparse.Namespace) -> None:
     vchain.append(f"[{last}]format=yuv420p[vout]")
     graph = ";".join(vchain + achain)
 
+    # 10 Mbps de techo: las fuentes de YouTube son ~2,5 Mbps reescaladas y las 4 redes recodifican; más bits
+    # solo engordan el archivo (antes 13–19 Mbps). cq/crf 21 mantiene el texto y los subtítulos nítidos.
     if a.nvenc:
         venc = ["-c:v", "h264_nvenc", "-preset", "p6", "-tune", "hq", "-rc", "vbr",
-                "-cq", "19", "-b:v", "0", "-maxrate", "20M", "-bufsize", "40M", "-profile:v", "high"]
+                "-cq", str(a.cq), "-b:v", "0", "-maxrate", "10M", "-bufsize", "20M", "-profile:v", "high"]
     else:
-        venc = ["-c:v", "libx264", "-preset", "slow", "-crf", "18", "-profile:v", "high",
-                "-maxrate", "20M", "-bufsize", "40M"]
-    cmd = [ff, "-y", "-hide_banner", "-v", "error", "-stats", "-ss", f"{ss:.3f}", "-t", f"{dur:.3f}", "-i", str(src.resolve()),
+        venc = ["-c:v", "libx264", "-preset", "slow", "-crf", str(a.cq), "-profile:v", "high",
+                "-maxrate", "10M", "-bufsize", "20M"]
+    cmd = [ff, "-y", "-hide_banner", "-v", "error", "-stats", *hw_in(ff, src),
+           "-ss", f"{ss:.3f}", "-t", f"{dur:.3f}", "-i", str(src.resolve()), *img_inputs,
            "-filter_complex", graph, "-map", "[vout]", "-map", f"[{alast}]",
            *venc, "-r", str(out_fps), "-g", str(out_fps * 2),
            "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-ac", "2",
@@ -885,6 +1032,10 @@ def cmd_render(a: argparse.Namespace) -> None:
 
     print(f"[ok] {out}  ({W}x{H}, {out_fps} fps, {dur:.1f}s, ~{TARGET_LUFS} LUFS)")
 
+    if a.promesa is not None and not 0 <= a.promesa <= dur:
+        print(f"[error] --promesa {a.promesa}s está fuera del short (0–{dur:.1f}s): el título promete algo que no sale.")
+    elif a.promesa is None and a.queue:
+        print("[aviso] Sin --promesa: anota en qué segundo se ve lo que promete el título (prueba del título honesto).")
     series = a.series or (re.sub(r"_p\d+$", "", name) if a.part else None)
     rec = {
         "name": name,
@@ -912,6 +1063,7 @@ def cmd_render(a: argparse.Namespace) -> None:
         "scout_score": a.scout_score,
         "comment_likes": a.comment_likes,
         "title": a.title,
+        "promesa": a.promesa,
         "output": rel_path(out),
     }
     try:
@@ -923,7 +1075,12 @@ def cmd_render(a: argparse.Namespace) -> None:
     if a.queue:
         queue_dir = autor_dir(a.streamer, "cola")
         qv = queue_dir / out.name
-        shutil.copy2(out, qv)
+        shutil.move(str(out), qv)  # mover, no copiar: el .ass editable se queda en shorts/
+        rec["output"] = rel_path(qv)
+        try:
+            log_short(rec)
+        except Exception:  # noqa: BLE001
+            pass
         title = a.title or a.hook or name
         if a.part and a.parts and "parte" not in title.lower():
             title = f"{title} (Parte {a.part}/{a.parts})"
@@ -933,7 +1090,7 @@ def cmd_render(a: argparse.Namespace) -> None:
         meta = {
             "video": qv.name,
             "title": title[:95],
-            "description": "\n".join(x for x in (title, credit,
+            "description": "\n".join(x for x in (title, a.descripcion or "", credit,
                                                  f"Vídeo completo: {a.source}" if a.source else "",
                                                  " ".join(tags)) if x),
             "source_url": a.source,
@@ -949,6 +1106,48 @@ def cmd_render(a: argparse.Namespace) -> None:
         (queue_dir / f"{out.stem}.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2),
                                                    encoding="utf-8")
         print(f"[ok] En cola: {qv} (+ .json, estado pending_review)")
+
+
+MEDIA_EXT = {".mp4", ".mkv", ".webm", ".m4a", ".opus", ".wav", ".mov"}
+
+
+def cmd_limpiar(a: argparse.Namespace) -> None:
+    """Libera disco sin perder nada que haga falta:
+    - shorts/*.mp4 que ya están en la cola o publicados (el .ass editable se queda) y shorts/_pruebas/;
+    - la media de fuentes/<id>/ cuando ya no queda ningún short suyo pendiente de revisión
+      (se quedan momentos.md/json, subtítulos, receta.sh y cache.json: se puede volver a bajar el tramo)."""
+    borrar: list[Path] = []
+    autores = [autor_dir(a.autor, create=False)] if a.autor else sorted(p for p in CREATORS.iterdir() if p.is_dir())
+    for d in autores:
+        metas = []
+        for sub in ("cola", "publicados"):
+            for q in (d / sub).glob("*.json"):
+                try:
+                    metas.append(json.loads(q.read_text(encoding="utf-8")) | {"_stem": q.stem, "_json": q})
+                except ValueError:
+                    pass
+        # un render de shorts/ solo sobra si su short ya existe en la cola (o ya se publicó en todo)
+        a_salvo = {m["_stem"] for m in metas
+                   if m.get("status") == "published" or (m["_json"].parent / m.get("video", "")).is_file()}
+        for v in (d / "shorts").glob("*.mp4"):
+            if v.stem in a_salvo:
+                borrar.append(v)
+        pruebas = d / "shorts" / "_pruebas"
+        if pruebas.exists():
+            borrar += [x for x in pruebas.rglob("*") if x.is_file()]
+        for fdir in (d / "fuentes").glob("*"):
+            if not fdir.is_dir():
+                continue
+            suyos = [m for m in metas if fdir.name in (m.get("source_url") or "")]
+            if suyos and not any(m.get("status") == "pending_review" for m in suyos):
+                borrar += [x for x in fdir.iterdir() if x.is_file() and x.suffix.lower() in MEDIA_EXT]
+    total = sum(x.stat().st_size for x in borrar)
+    for x in borrar:
+        print(f"  {'borro' if a.si else 'borraría'}  {rel_path(x)}  ({x.stat().st_size / 1e6:.0f} MB)")
+        if a.si:
+            x.unlink()
+    print(f"[{'ok' if a.si else 'simulación'}] {len(borrar)} archivos, {total / 1e9:.2f} GB"
+          + ("" if a.si else ". Repite con --si para borrarlos."))
 
 
 # ---------------------------------------------------------------- CLI
@@ -1031,9 +1230,22 @@ def main() -> None:
     r.add_argument("--no-auto-cam", dest="auto_cam", action="store_false",
                    help="layout stack: no detectar planos sin facecam")
     r.add_argument("--interp", action="store_true", help="interpolar a 60 fps si la fuente es de 30")
-    r.add_argument("--nvenc", action="store_true", help="codificar con la GPU NVIDIA")
+    r.add_argument("--nvenc", action="store_true", help="(por defecto ya se usa la GPU si hay NVENC)")
+    r.add_argument("--cpu", action="store_true", help="codificar con la CPU (libx264) aunque haya NVENC")
+    r.add_argument("--imagen", action="append", default=[],
+                   help="foto editada (pegatina redonda) cuando se menciona a alguien: RUTA@INICIO-FIN[@TEXTO], "
+                        "tiempos de la línea final (como --censor)")
+    r.add_argument("--descripcion", help="1–2 frases para la descripción (lo que pasa, con gracia; sin clickbait)")
+    r.add_argument("--cam-tramo", action="append", default=[],
+                   help="la cam cambia de sitio en un tramo: NOMBRE=INICIO-FIN[,INICIO-FIN] (línea de tiempo final, "
+                        "como --censor). NOMBRE de 'facecams' en streamers.json o X,Y,W,H")
+    r.add_argument("--facecam", help="otra posición de la cam: X,Y,W,H sobre 1920x1080 o un nombre de "
+                                      "'facecams' del streamer en streamers.json (p. ej. arriba)")
+    r.add_argument("--cq", type=int, default=21, help="calidad (más bajo = mejor y más pesado). Por defecto 21")
+    r.add_argument("--promesa", type=float,
+                   help="segundo del short en el que se ve lo que promete el título (prueba del título honesto)")
     r.add_argument("--no-credit", dest="credit", action="store_false", help="no mostrar el @ del streamer")
-    r.add_argument("--queue", action="store_true", help="copiar a creadores/<autor>/cola/ con metadatos (pending_review)")
+    r.add_argument("--queue", action="store_true", help="mover a creadores/<autor>/cola/ con metadatos (pending_review)")
     r.add_argument("--title")
     r.add_argument("--source", help="URL del vídeo original (se añade a la descripción como crédito)")
     r.add_argument("--category", default="momentos",
@@ -1041,6 +1253,11 @@ def main() -> None:
                             "primeras-impresiones"],
                    help="mismas categorías que scripts/scout.py ('glitches' se mantiene por compatibilidad)")
     r.set_defaults(func=cmd_render)
+
+    lp = sub.add_parser("limpiar", help="liberar disco: renders ya en cola y fuentes ya revisadas")
+    lp.add_argument("--autor", help="solo este autor (elrubius, westcol…)")
+    lp.add_argument("--si", action="store_true", help="borrar de verdad (sin esto solo lo muestra)")
+    lp.set_defaults(func=cmd_limpiar)
 
     a = p.parse_args()
     a.func(a)

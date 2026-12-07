@@ -128,10 +128,16 @@ def cmd_tiktok(_a) -> None:
         server = http.server.HTTPServer((u.hostname, u.port or 80), H)
         threading.Thread(target=server.handle_request, daemon=True).start()
     print("[info] Se abre TikTok en el navegador: inicia sesión con la cuenta del canal y acepta.")
-    webbrowser.open(url)
+    print("[info] Si sale con otra cuenta (error non_sandbox_target), abre esta dirección en la ventana"
+          " donde tengas la cuenta del canal:\n" + url, flush=True)
+    url_file = pub.ROOT / "logs" / "tiktok_auth_url.txt"
+    url_file.parent.mkdir(exist_ok=True)
+    url_file.write_text(url, encoding="utf-8")
+    if os.environ.get("TIKTOK_NO_BROWSER") != "1":
+        webbrowser.open(url)
     if server:
         t0 = time.time()
-        while not got and time.time() - t0 < 300:
+        while not got and time.time() - t0 < 900:
             time.sleep(0.5)
         server.server_close()
     if not got:

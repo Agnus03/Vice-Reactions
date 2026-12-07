@@ -1,15 +1,100 @@
 {
   "_nota": "Coordenadas en píxeles sobre la fuente 1920x1080: x, y, ancho, alto. Calibrar con un clip real de cada streamer. 'canales': nombres o @ de sus canales (YouTube, Twitch, Kick) para que scout.py sepa de quién es cada enlace y lo guarde en creadores/<clave>/.",
   "default": {
-    "facecam": { "x": 1440, "y": 0, "w": 480, "h": 284 },
-    "gameplay": { "x": 504, "y": 0, "w": 911, "h": 1080 }
+    "facecam": {
+      "x": 1440,
+      "y": 0,
+      "w": 480,
+      "h": 284
+    },
+    "gameplay": {
+      "x": 504,
+      "y": 0,
+      "w": 911,
+      "h": 1080
+    }
   },
-  "elrubius":  { "handle": "@elrubius", "canales": ["elrubiusOMG", "Rubius Z", "Rubius", "elrubius"],
-                 "_fuente": "vídeos editados de YouTube (Rubius Z): cam a la izquierda, a media altura",
-                 "facecam": { "x": 2, "y": 478, "w": 436, "h": 280 },
-                 "gameplay": { "x": 504, "y": 0, "w": 911, "h": 1080 } },
-  "danirep":   { "handle": "@DaniRep",    "canales": ["DaniRep", "Dani Rep"], "facecam": null, "gameplay": null },
-  "westcol":   { "handle": "@westcol",    "canales": ["Westcol", "WestCOL"], "facecam": null, "gameplay": null },
-  "djmariio":  { "handle": "@DjMaRiiO",   "canales": ["DjMaRiiO", "DjMario"], "facecam": null, "gameplay": null },
-  "speed":     { "handle": "@IShowSpeed", "canales": ["IShowSpeed", "Speed"], "facecam": null, "gameplay": null }
+  "elrubius": {
+    "handle": "@elrubius",
+    "canales": [
+      "elrubiusOMG",
+      "Rubius Z",
+      "Rubius",
+      "elrubius"
+    ],
+    "_fuente": "vídeos editados de YouTube (Rubius Z): cam a la izquierda, a media altura",
+    "facecam": {
+      "x": 2,
+      "y": 478,
+      "w": 436,
+      "h": 280
+    },
+    "gameplay": {
+      "x": 504,
+      "y": 0,
+      "w": 911,
+      "h": 1080
+    }
+  },
+  "danirep": {
+    "handle": "@DaniRep",
+    "canales": [
+      "DaniRep",
+      "Dani Rep"
+    ],
+    "facecam": null,
+    "gameplay": null
+  },
+  "westcol": {
+    "handle": "@westcol",
+    "canales": [
+      "Westcol",
+      "WestCOL"
+    ],
+    "facecam": null,
+    "gameplay": null
+  },
+  "djmariio": {
+    "handle": "@DjMaRiiO",
+    "canales": [
+      "DjMaRiiO",
+      "DjMario"
+    ],
+    "facecam": {
+      "x": 80,
+      "y": 422,
+      "w": 375,
+      "h": 222
+    },
+    "gameplay": {
+      "x": 504,
+      "y": 0,
+      "w": 911,
+      "h": 1080
+    },
+    "facecams": {
+      "izquierda": {
+        "x": 80,
+        "y": 422,
+        "w": 375,
+        "h": 222
+      },
+      "arriba": {
+        "x": 80,
+        "y": 8,
+        "w": 380,
+        "h": 225
+      }
+    },
+    "_fuente": "directo de YouTube (GTA 6 día 1): cam a la izquierda a media altura; en cinemáticas y en el club, arriba a la izquierda (--facecam arriba)"
+  },
+  "speed": {
+    "handle": "@IShowSpeed",
+    "canales": [
+      "IShowSpeed",
+      "Speed"
+    ],
+    "facecam": null,
+    "gameplay": null
+  }
 }

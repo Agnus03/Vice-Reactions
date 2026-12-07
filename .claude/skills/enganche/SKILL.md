@@ -7,15 +7,18 @@ description: Reglas y checklist de retención para shorts de clips de streamers 
 
 Objetivo: que el espectador no deslice en el primer segundo y llegue al final, o lo repita.
 
-**Lee primero `aprendizaje/patrones.md`.** Son las reglas vivas con su evidencia y mandan sobre lo genérico de esta skill. Si existe `aprendizaje/referencias.md`, sus reglas `[ref]` también cuentan.
+**Lee primero `SKILLS_GTA6_SHORTS.md` (manual vigente del canal, §1 Reglas y §2 Resultados)** y después `aprendizaje/patrones.md`, que guarda la evidencia de cada regla. Los dos mandan sobre lo genérico de esta skill.
+
+**Principio: calidad antes que cantidad, y sin clickbait.** Mejor 3 shorts buenos que 12 flojos. Lo primero son las historias sueltas de ≤60 s; las partes solo cuando de verdad hacen falta. Lo que promete el título se tiene que ver.
 
 ## 1. Elegir el momento
-- Ejecuta `python scripts/scout.py "<URL>"` → `input/<id>/momentos.md`, sin descargar el vídeo. Señales:
+- Ejecuta `python scripts/scout.py "<URL>"` (o `--pendientes`) → `creadores/<autor>/fuentes/<id>/momentos.md`, sin descargar el vídeo. Da como mucho 8 candidatos que superen el 40 % del mejor, cada uno con su **tipo** (`suelta` ≤60 s / `larga`), su **promesa** (el segundo que el título tiene que describir) y qué hacer si es larga. Señales:
   - **C**: minutos citados en los comentarios, ponderados por likes.
   - **H**: heatmap.
   - **R, L, Rep, Sw, Z**: reacciones, risas, repeticiones, tacos y ritmo de habla.
   - **Ed, Lp**: planos del editor y picos de volumen, con `--media ARCHIVO@SEGUNDO --streamer X`.
-- Un candidato vale si tiene planteamiento claro (en 1–2 s se entiende qué pasa), escalada, remate visible y reacción del streamer.
+- Un candidato vale si tiene planteamiento claro (en 1–2 s se entiende qué pasa), escalada, remate visible y reacción del streamer. **Si no tiene las cuatro cosas, no se hace.** No se rellenan cupos.
+- **Prioridad: `suelta`.** Uber y excavadora, las dos sueltas, fueron los más vistos en TikTok el 6 de diciembre; las partes rindieron menos. Un arco `larga` se recorta a ≤60 s salvo que tenga 2 o más remates propios.
 - El minuto que cita la gente suele ser el inicio del remate: **el corte termina después** (≥8 s), nunca antes.
 - El avance del editor (primeros ~45 s) repite escenas posteriores: úsalo solo como pista.
 - No te quedes solo con el top del scout. Los comentarios no ven todo: el clímax de "6 estrellas" no tenía ninguno. Lee también la transcripción.
@@ -28,10 +31,10 @@ Objetivo: que el espectador no deslice en el primer segundo y llegue al final, o
 4. **Nunca más de ~4 s sin algo nuevo en el contenido** (una frase o una acción). Quita el aire muerto con `--keep`, pero no cortes por cortar: las referencias apenas cortan (0,34 cortes/10 s) y manda la toma continua de la reacción.
 5. **Remate dentro y reacción completa**: termina ≤2–3 s después de que empiece la última frase citable ([ref 11/14]). No cortes ninguna palabra: comprueba los tiempos en el `.vtt` o el `.ass`.
 6. **Final**: si es una serie, en suspense con "SIGUE EN LA PARTE n". Si es suelto, en el clímax de la reacción o en bucle (el último plano enlaza con el primero).
-7. **Duración**: la que pida la historia. Cada parte ≤59 s (regla de Content ID de YouTube).
+7. **Duración**: la que pida la historia, idealmente un solo short de ≤60 s. Cada parte ≤59 s (regla de Content ID de YouTube). Nunca dividir para alargar.
 8. **Subtítulos revisados** con `fix-subs`: nombres propios, jerga y tacos censurados.
 9. **Título y descripción** según §4.
-10. **Ética**: el gancho y el título dicen solo lo que pasa en el clip. Nunca inventes frases del streamer. El crédito (@ y enlace al original) va siempre.
+10. **Título honesto (sin clickbait)**: cada promesa del gancho o del título tiene que verse en pantalla. Anota el segundo exacto y pásalo con `--promesa SEG`. Exagerar el tono vale; prometer lo que no ocurre, no. Fuera los títulos vagos ("Esto le pasa a…") si el vídeo no lo muestra claro. Nunca inventes frases del streamer. El crédito (@ y enlace al original) va siempre.
 
 ## 3. Arquetipos de gancho (`--hook-type`)
 | Tipo | Fórmula | Ejemplo real del canal |
@@ -51,10 +54,11 @@ Los nombres de los arquetipos están inspirados en "Viral Hook Generator" de Cre
 
 ## 4. Títulos, descripción y hashtags
 - **Título**: el nombre del streamer y lo que hace, en presente, en 7–12 palabras, con 1–2 emojis al final. Ejemplo: "Rubius roba un caza de la base militar de GTA 6 ✈️💥" ([ref 12/15], [ref 13/14]). En las series se añade solo "(Parte n/m)".
-- **Descripción**: título, crédito, "Vídeo completo: URL" (`--source`) y 5–7 hashtags (#GTA6 #GTAVI, el streamer, la categoría).
+- **Descripción**: se genera sola con el título, el crédito, "Vídeo completo: URL" (`--source`) y `#GTA6 #GTAVI #GTA #gaming #viral #<streamer>`. `#shorts` solo va en YouTube.
 - **Series**: se publican en orden y seguidas. `publish.py` ya impide que salga la parte N antes que la N-1.
 
-## 5. Partes
+## 5. Partes (solo si hacen falta)
+- Solo cuando la historia no cabe en ≤60 s sin perder el remate **y** cada parte tiene su propio mini-remate (el scout lo marca: 2 o más picos separados). Máximo 3. Si no, se recorta.
 - Corta en un giro: lo persiguen, lo derriban, "tanque contra tanque".
 - La parte siguiente empieza en ese punto, o 1–2 s antes para volver a enganchar.
 - El gancho de la parte 2 en adelante resume la situación de ese momento ("LO DERRIBAN… Y SE SUBE A UN TANQUE").

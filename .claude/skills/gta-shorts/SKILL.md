@@ -1,11 +1,12 @@
 ---
 name: gta-shorts
-description: Crea shorts verticales 9:16 (historias completas; series en Parte 1/2/3 de ≤59 s si son largas) sobre GTA VI a partir de VODs o clips de streamers (ElRubius, DaniRep, Westcol, DjMaRiiO, Speed…), con facecam arriba, gameplay abajo, 60 fps, audio normalizado a −14 LUFS, censura +18, hook de texto, subtítulos y cola de publicación. Úsala cuando el usuario pida cortar, montar, censurar o preparar un short/reel/tiktok de GTA VI o calibrar la facecam de un streamer.
+description: Crea shorts verticales 9:16 (historias completas de ≤60 s; partes solo si la historia lo exige) sobre GTA VI a partir de VODs o clips de streamers (ElRubius, DaniRep, Westcol, DjMaRiiO, Speed…), con facecam arriba, gameplay abajo, 60 fps, audio normalizado a −14 LUFS, censura +18, hook de texto, subtítulos y cola de publicación. Úsala cuando el usuario pida cortar, montar, censurar o preparar un short/reel/tiktok de GTA VI o calibrar la facecam de un streamer.
 ---
 
 # gta-shorts
 
 Script: `scripts/gta_shorts.py` (raíz del proyecto). Configuración por streamer: `streamers.json`.
+**Reglas vigentes del canal en `SKILLS_GTA6_SHORTS.md`** (calidad antes que cantidad, sin clickbait, eficiencia). Léelo antes de cortar.
 Requisitos: `ffmpeg`/`ffprobe` y Python 3.10+ en el PATH. Opcional: `pip install faster-whisper` para `--subs` y `yt-dlp` para descargar.
 
 ## Flujo
@@ -14,7 +15,7 @@ Requisitos: `ffmpeg`/`ffprobe` y Python 3.10+ en el PATH. Opcional: `pip install
 1. **Conseguir la fuente** en `creadores/<autor>/fuentes/<id>/`. YouTube suele limitar la descarga completa a ~160 KB/s (un vídeo de 30 min tarda casi una hora), así que:
    - Primero, solo los subtítulos automáticos, para leer la transcripción y elegir momentos (frases como "no me jodas", "¿qué haces?", "seis estrellas", risas):
      `yt-dlp --skip-download --write-auto-subs --sub-langs es --sub-format vtt -o "<carpeta>/subs.%(ext)s" <URL>`
-   - Después, solo los tramos elegidos, con un margen de ±10 s:
+   - Después, solo los tramos elegidos (el comando está al final de `momentos.md`: un tramo por candidato, ±8 s):
      `yt-dlp -f "bv*[height<=1080][fps>50]+ba/bv*[height<=1080]+ba" --merge-output-format mp4 --download-sections "*08:26-09:06" --download-sections "*23:00-23:45" -o "creadores/<autor>/fuentes/<id>/sec_%(section_start)04d.%(ext)s" <URL>`
    - Intenta primero 60 fps. Si la fuente no lo tiene, la salida queda a 30 fps salvo que uses `--interp`.
    - Para elegir los puntos de corte, haz una hoja de contacto a 1 fps (`fps=1,scale=240:-1,drawtext=...%{eif\:t\:d}...,tile=8x7`) y mírala con Read.
@@ -24,31 +25,41 @@ Requisitos: `ffmpeg`/`ffprobe` y Python 3.10+ en el PATH. Opcional: `pip install
    Escribe `facecam` y `gameplay` en `streamers.json` sobre una referencia de 1920x1080 (el script reescala a otras resoluciones). Proporciones ideales: facecam ≈1.69 (ancho/alto) y gameplay ≈0.84. Repite hasta que encajen.
 3. **Elegir el momento**: no hay duración fija, **manda la historia**. Cada vídeo tiene que contar un arco completo: planteamiento, remate y reacción. Nunca cortes justo antes del remate.
    - Empieza en la frase que plantea la situación ("Pídete un taxi", "¿Qué pasa si entro con un arma?") y nunca con una intro.
-   - Si la historia pasa de ~59 s, **divídela en partes** (`--part 1 --parts 3`). Cada parte termina en suspense (lo persiguen, lo derriban, "tanque contra tanque") y la siguiente empieza justo ahí. Motivo: en YouTube, un Short de más de 1 min con una reclamación de Content ID se bloquea en todo el mundo. TikTok y Facebook admiten más, pero las partes también multiplican las visualizaciones.
+   - **Primero, recortar a ≤60 s.** Solo si la historia no cabe sin perder el remate **y** tiene varios remates propios se divide en partes (`--part 1 --parts 3`, máximo 3), cada una con su mini-remate y terminando en suspense. Nunca dividir para alargar ni para sacar más vídeos: las partes rindieron menos que los sueltos (TikTok, 6 dic). Motivo del límite: en YouTube, un Short de más de 1 min con una reclamación de Content ID se bloquea en todo el mundo.
    - Quita el "aire muerto" (silencios, recorridos sin nada) con `--keep` para cortes en salto y mantener el ritmo.
 4. **Renderizar**:
    ```
    python scripts/gta_shorts.py render creadores/<autor>/fuentes/<id>/X.mp4 --streamer elrubius \
      --start 00:12:30 --end 00:13:02 --hook "EL NPC MÁS RARO DE GTA VI" \
-     --subs --nvenc --queue --category npc
+     --title "Rubius …" --promesa 18.5 --subs-vtt …/subs.es.vtt --vtt-offset 750 --queue --category npc
    ```
    Los tiempos de `--censor`, `--mute` y `--music` son **relativos al inicio del clip**.
+   - **GPU por defecto**: decodifica con NVDEC (`-hwaccel cuda`, con alternativa `d3d11va` o CPU) y codifica con NVENC a `--cq 21`, con techo de 10 Mbps. `--cpu` usa libx264.
+   - La detección de planos sin cam y la medida de sonoridad se guardan en `fuentes/<id>/cache.json`: repetir un render (tras `fix-subs`) es más rápido.
+   - `--queue` **mueve** el mp4 a la cola (no lo duplica). El `.ass` editable se queda en `shorts/`.
 5. **Verificar** antes de dar el short por bueno:
-   - `ffprobe -v error -show_entries stream=width,height,r_frame_rate -of csv=p=0 creadores/<autor>/shorts/<name>.mp4` debe dar 1080x1920 y 60/1 (o la fps nativa).
-   - `ffmpeg -i creadores/<autor>/shorts/<name>.mp4 -af ebur128 -f null -` debe dar I ≈ −14 LUFS.
+   - `ffprobe -v error -show_entries stream=width,height,r_frame_rate -of csv=p=0 creadores/<autor>/cola/<name>.mp4` debe dar 1080x1920 y 60/1 (o la fps nativa).
+   - `ffmpeg -i creadores/<autor>/cola/<name>.mp4 -af ebur128 -f null -` debe dar I ≈ −14 LUFS.
+   - Que la promesa del título se vea en el segundo `--promesa`.
    - Que el usuario lo vea en mpv/VLC: la cara completa, el HUD legible y la censura cubriendo todo.
 
 6. **Publicar** (`scripts/publish.py`, APIs oficiales de las 4 redes; conexión con `scripts/auth.py`, guía en `secrets/LEEME.md`):
    - Todo va por autor: `creadores/<autor>/{fuentes,shorts,cola,publicados}`.
    - `python scripts/publish.py review` muestra las colas de todos los autores.
-   - `python scripts/publish.py approve <name>…` o `approve --autor X --todos` solo lo ejecuta **el usuario**, después de ver los vídeos.
+   - `python scripts/publish.py revisar --abrir` abre una página con los pendientes para que el usuario marque ✅/❌ y pegue el resultado.
+   - `python scripts/publish.py approve <name>…` o `approve --autor X --todos` solo se hace con el visto bueno **del usuario**, después de ver los vídeos.
    - `python scripts/publish.py run --dry-run` y después `run`:
      - publica 1 short por ejecución, por orden de aprobación;
-     - en las series, la parte N espera a que la N-1 esté publicada;
-     - reintenta solo las redes que fallaron; tras 3 intentos fallidos, el short pasa a `error`.
+     - en las series, la parte N espera, **en cada red**, a que la N-1 haya salido;
+     - las redes sin conectar (Meta por ahora) se saltan sin contar como fallo;
+     - si se agota la cuota de YouTube (`[cuota]`), no cuenta como fallo y sigue tras las 03:00;
+     - reintenta solo las redes que fallaron; tras 3 intentos fallidos, el short pasa a `error`;
+     - al salir en todas sus redes, el `.json` pasa a `publicados/` y **el mp4 se borra** (`borrar_tras_publicar`).
    - Las tareas de Windows "Vice Reactions 12h/19h" (`scripts/programar.ps1`) ejecutan `run --log` → `logs/publicar.log`.
    - `python scripts/auth.py estado --probar` dice qué redes están conectadas.
-   - En `publish_config.json` se elige el backend de cada red y el modo de TikTok: `inbox` (borrador en la app) o `direct`.
+   - En `publish_config.json` se elige el backend de cada red. TikTok está en `null`: no aprueba apps de uso privado, así que el usuario lo sube a mano. Si quiere programarlos, `python scripts/publish.py tiktok-semana --abrir` prepara vídeos numerados, textos y hora.
+   - `python scripts/publish.py carpeta --autor X [nombres en orden] --abrir`: deja los aprobados en `~/Videos/Vice Reactions/para_subir/<autor>_<fecha>/` (numerados, `textos.txt` y `SUBIR.html` con botón de copiar). Los mueve fuera de OneDrive y los `.json` apuntan ahí, así que `run` los sigue encontrando. `run --autor X` publica solo los de un autor.
+7. **Limpiar**: `python scripts/gta_shorts.py limpiar` (simula) y después `limpiar --si`. Borra los renders que ya están en la cola o publicados, `shorts/_pruebas/` y la media de las fuentes sin shorts pendientes de revisión. Se quedan `momentos.md`, los subtítulos, `info.json`, `cache.json` y `receta.sh`.
    - Nunca pidas ni teclees contraseñas o claves: las escribe el usuario en `secrets/.env`.
 
 ## Opciones clave
@@ -73,8 +84,12 @@ Requisitos: `ffmpeg`/`ffprobe` y Python 3.10+ en el PATH. Opcional: `pip install
 | `scripts/subs_add.py creadores/<autor>/shorts/<name>.ass "8.6-10.9\|AGENTE\|TEXTO"` | Añade al `.ass` líneas que la transcripción no recoge (frases de NPC que la gente cita) y las marca con el hablante en verde. Después se renderiza con `--subs-file` |
 | `--part 2 --parts 3` | Etiqueta "PARTE 2/3", aviso final "SIGUE EN LA PARTE 3 »" (salvo en la última), "(Parte 2/3)" en el título y `series`/`part` en la cola. Usa nombres `<serie>_p1`, `_p2`… para que se publiquen en orden |
 | `--interp` | Interpola de 30 a 60 fps. Es lento y puede dar artefactos en escenas rápidas |
-| `--nvenc` | Codifica con la GPU NVIDIA (RTX 3050). Sin la opción usa libx264 CRF 18 slow |
-| `--queue` | Copia a `creadores/<autor>/cola/` con un `.json` en estado `pending_review` |
+| `--cpu` / `--cq 21` | Por defecto codifica con NVENC (GPU) a cq 21, con techo de 10 Mbps. `--cpu` usa libx264. `--nvenc` ya no hace falta (se acepta por compatibilidad) |
+| `--facecam arriba` / `--cam-tramo izquierda=6.4-11.4` | La cam cambia de sitio en algunos directos (DjMaRiiO: a la izquierda en juego, arriba en cinemáticas y en el club). Posiciones con nombre en `facecams` de `streamers.json`. `--cam-tramo` cambia la cam solo en esos tramos (línea final, como `--censor`) |
+| `--imagen RUTA@INICIO-FIN@TEXTO` | Foto "editada" (pegatina redonda con borde blanco y rótulo amarillo) arriba a la derecha del gameplay cuando se nombra a alguien. La foto la da el usuario o se descarga con su permiso |
+| `--descripcion "…"` | Frase con lo que pasa y una cita del streamer; va en la descripción tras el título |
+| `--promesa SEG` | Segundo del short en el que se ve lo que promete el título. Se guarda en `shorts.jsonl` y avisa si cae fuera del clip |
+| `--queue` | **Mueve** a `creadores/<autor>/cola/` con un `.json` en estado `pending_review` |
 | `--no-credit` | Oculta el @ del streamer (por defecto se muestra) |
 
 ## Reglas

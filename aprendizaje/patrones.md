@@ -1,6 +1,6 @@
 # Patrones de enganche (reglas vivas)
 
-Estas reglas mandan sobre lo genérico de la skill `enganche`. Cada regla lleva su evidencia:
+Registro de la **evidencia** de cada regla. El resumen vigente de las reglas está en `SKILLS_GTA6_SHORTS.md` §1; si cambia una regla aquí, se actualiza allí. Mandan sobre lo genérico de la skill `enganche`. Cada regla lleva su evidencia:
 - `[usuario]`: lo pidió o lo aprobó el usuario.
 - `[ref a/b]`: visto en a de b shorts de referencia (`aprendizaje/referencias.md`).
 - `[propio n=…]`: medido en nuestros shorts publicados.
@@ -10,6 +10,8 @@ Estas reglas mandan sobre lo genérico de la skill `enganche`. Cada regla lleva 
 Cuando haya datos que la contradigan, la regla se corrige (no se borra) y se anota en el historial.
 
 ## Momentos (qué cortar)
+- [usuario] **Calidad antes que cantidad** (6 dic): mejor 3 buenos que 12 flojos; solo momentos con planteamiento, remate visible y reacción. El scout filtra con `--min-score` (40 % del mejor) y `--top 8`.
+- [propio n=12, TikTok 6 dic] **Las historias sueltas rinden más que las partes**: uber (55 s) y excavadora (35 s), los 2 únicos sueltos, fueron los más vistos (~100). Muestra pequeña: confirmar con YouTube. Detalle en `aprendizaje/metricas/2026-12-06_tiktok.md`.
 - [usuario] Historias completas: planteamiento → escalada → remate → reacción. Nunca cortar antes del remate.
 - [scout] El comentario con minuto más votado marca el mejor momento. En Rubius: 8:43, 465 likes, el taxi que vuelca, que fue el short con la historia más redonda.
 - [scout] Los comentarios con minuto también descubren categorías que la transcripción no ve: la frase de un NPC (17:31), un glitch visual (1:50), la banda sonora (13:41).
@@ -28,22 +30,28 @@ Cuando haya datos que la contradigan, la regla se corrige (no se borra) y se ano
 - [ref 1/6] Tipo nuevo de gancho: la **cita del remate** (la frase que el streamer dirá al final, p. ej. "OYE A MI NO ME GRITES").
 
 ## Ritmo
+- [usuario 6 dic, DjMaRiiO «Mandy, el fregadero»] **Cortes que le gustan:** se queda solo con las frases del streamer que cuentan la historia (anticipa → avisa → reacciona) y salta todo lo demás, incluso dentro del mismo tramo (`--keep` con 5–9 tramos). El final es **su frase**: "TikTok, ahora me estáis viendo a mí solo", "sabía que podrías comértela… ah, no, camelarlo". Pidió una parte 2 con el mismo estilo.
+- [usuario 6 dic] **Que no se note forzado:** rechazó una parte 2 con cortes a media palabra, una frase suelta de la escena anterior y un final en pregunta sin respuesta. Cortar en pausas, mantener la lógica del diálogo tras cada salto y cerrar con la respuesta (pregunta → remate).
+- [usuario 6 dic] **La escena clave del juego se ve entera** (Mandy enfadándose y yéndose): descartó la versión que cortaba justo cuando se iba. Los cortes van en las reacciones de después, no dentro de la escena. Si así pasa de 60 s, vale (hasta 3 min).
 - [usuario] Cortes en salto para quitar tiempos muertos (trayectos, despegues largos, silencios).
 - [ref 10/15] Pocos cortes: mediana de 0,34 cortes/10 s. Manda la toma continua de la reacción; lo nuevo lo aportan la voz y el juego, no el montaje. → "Nada de ~4 s sin novedad" se refiere al contenido (frase o acción), no a hacer cortes.
 - [ref 3/15] Zoom a la cara en el pico de la reacción (siempre en clips de Rubius) → A/B con `--punch-in`.
 
 ## Duración, final y partes
 - [ref 14/15] ≤60 s, en dos grupos: 9–36 s y 50–60 s. Los 3 más vistos duran 31, 50 y 33 s. Un remate que se cuenta en 10–30 s no se rellena.
-- [usuario] Si la historia pasa de 59 s, partes ≤59 s con "PARTE n/m" y "SIGUE EN LA PARTE n »".
+- [usuario 6 dic, corrige la regla del 24 nov] **Nada de partes para alargar.** Primero se recorta a ≤60 s. Solo hay partes (máx. 3, ≤59 s, "PARTE n/m" y "SIGUE EN LA PARTE n »") si la historia no cabe sin perder el remate y cada parte tiene su mini-remate (el scout lo marca con 2 o más picos).
 - [ref 0/15] Partes, suspense o llamada a la acción en las referencias (las partes son el 0,5 % de 1.747 Shorts). En las 2 series de Rubiuh Shorts, la parte 2 tuvo más vistas que la 1. → Nuestras series son una apuesta propia: medir la parte 2 frente a la 1.
 - [usuario] Cerrar en una frase citable del streamer ("Una estrella", "Se vienen seis, chicos", "RIP Lucía").
 - [ref 8/15] Termina en el remate. [ref 11/14] Corta ≤3 s después de que empiece la última frase (mediana 2,2 s).
 - [ref 0/15] Cold open (empezar por el remate) → solo como A/B (`--cold-open`).
 
 ## Títulos y descripción
+- [usuario 6 dic] **Descripción con gracia:** una frase que cuente lo que pasa con una cita del streamer (`--descripcion`), no solo el título. Ejemplo: "Pausa el juego por unos «gritos»… Según él, solo se estaban comiendo «una tarta de queso» 🍰😂".
+- [usuario 6 dic] **Sin clickbait**: lo que dice el título o el gancho se ve en el vídeo (exagerar el tono vale). Se anota el segundo con `--promesa`. Fuera los títulos vagos ("Esto le pasa a Rubius cuando…").
 - [ref 12/15] El título lleva el nombre del streamer (rinde más en 4 de 6 canales). [ref 13/14] Es una afirmación en presente de 7–12 palabras (los de ≤6 palabras rinden menos en 8 de 10 canales). [ref 0/15] Ninguno es una pregunta.
   - Formato: "Rubius roba un caza de la base militar de GTA 6 ✈️💥".
 - [ref 9/15] 1–2 emojis al final y 2–3 hashtags (#streamer #gta6). Sin listas largas.
+  - Hoy la plantilla pone 6 (`#GTA6 #GTAVI #GTA #gaming #viral #<streamer>`, más `#shorts` en YouTube). [hipótesis] Bajar a 3 → A/B cuando haya métricas.
 
 ## Formato
 - [usuario] Facecam arriba y gameplay abajo, 60 fps, −14 LUFS; los planos del editor sin cam a pantalla completa sobre fondo desenfocado.
@@ -61,3 +69,5 @@ Detalle completo en `aprendizaje/referencias.md`: 15 Shorts de 7 canales, 45 M d
 ## Historial
 - 2026-11-24: creado con lo aprendido en los 9 shorts de ElRubius ("Conseguí 6 Estrellas en GTA 6") y la primera pasada del scout.
 - 2026-11-25: añadidas las reglas `[ref]` del estudio de referencias. Corrige "acción > cara" (gana la cara) y deja como A/B el gancho de ≥4 s, las preguntas, el cold open, la barra y las partes.
+- 2026-12-06 (noche): tanda de DjMaRiiO (8 shorts aprobados de 10). Aprendido: cortes con solo las frases que cuentan la historia y final en su frase, descripciones con cita, foto de quien nombra (`--imagen`), y que la cam del streamer cambia de sitio (`--facecam`, `--cam-tramo`). Los de música (Pepas, Anuel, Bad Bunny) le gustan pese al riesgo de Content ID.
+- 2026-12-06: primera métrica propia (TikTok: los sueltos ganan a las partes) y feedback del usuario: calidad antes que cantidad, sin clickbait, nada de partes para alargar. Corrige la regla de partes del 24 nov.

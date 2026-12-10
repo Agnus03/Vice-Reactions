@@ -158,6 +158,22 @@ def probe(src: Path) -> dict:
             "duration": float(data.get("format", {}).get("duration", 0) or 0)}
 
 
+def section_start(src: Path, nominal: float) -> float:
+    """Segundo del vídeo original en el que empieza DE VERDAD una sección descargada.
+    yt-dlp --download-sections corta en el fotograma clave anterior: con AV1/VP9 la sección empieza varios
+    segundos antes de lo pedido (IlloJuan: −6,9 s y −9,9 s) y los subtítulos y los cortes elegidos con el VTT
+    quedan desfasados. El final sí es exacto: si el archivo se llama sec_INICIO_FIN, inicio real = FIN − duración."""
+    m = re.match(r"sec_(\d+)_(\d+)$", src.stem)
+    if not m:
+        return nominal
+    real = int(m.group(2)) - probe(src)["duration"]
+    if abs(real - nominal) > 0.3:
+        print(f"[aviso] {src.name} empieza en {real:.2f} s, no en {nominal:g} s (fotograma clave): "
+              f"uso {real:.2f} como --vtt-offset.")
+        return real
+    return nominal
+
+
 def load_layout(streamer: str | None) -> tuple[dict, dict, str, dict]:
     """Devuelve (facecam, gameplay, handle, entrada completa del streamer)."""
     cfg = json.loads(STREAMERS.read_text(encoding="utf-8"))
@@ -775,9 +791,19 @@ def cmd_render(a: argparse.Namespace) -> None:
     if dur > 180:
         sys.exit("[error] Más de 3 min: YouTube Shorts no lo acepta e Instagram no lo recomienda a no seguidores. "
                  "Divide la historia en partes (--part/--parts).")
-    if dur > 60:
+    if a.larga:  # versión para TikTok: solo paga vídeos de más de 1 min (Creator Rewards)
+        if dur <= 60:
+            print(f"[aviso] Versión larga de {dur:.0f}s: TikTok solo paga vídeos de MÁS de 60 s. Alarga sin relleno o "
+                  "no hagas versión larga.")
+        elif dur > 90:
+            print(f"[aviso] Versión larga de {dur:.0f}s: en TikTok los de 61–90 s rinden igual que los cortos; "
+                  "por encima, sin datos. Mejor 61–75 s.")
+    elif dur > 60:
         print(f"[aviso] {dur:.0f}s: en YouTube, un Short de más de 1 min con una reclamación de Content ID se "
-              "bloquea en todo el mundo. Para clips de streamers es más seguro dividir en partes de ≤59 s.")
+              "bloquea en todo el mundo, y los de 61–90 s rinden 0,3 veces la mediana de su canal (estudio 9 dic). "
+              "Deja esta en ≤45–60 s y haz la de TikTok con --larga.")
+    elif dur > 45:
+        print(f"[info] {dur:.0f}s: en YouTube rinden más los de ≤45 s (mejor 10–35 s).")
 
     face, game, handle, entry = load_layout(a.streamer)
     if a.facecam:  # la cam cambia de sitio en algunos directos (p. ej. arriba en las cinemáticas)
@@ -788,6 +814,8 @@ def cmd_render(a: argparse.Namespace) -> None:
         else:
             sys.exit(f"[error] --facecam {a.facecam}: usa X,Y,W,H o un nombre de 'facecams' en streamers.json "
                      f"({', '.join(entry.get('facecams', {})) or 'ninguno'}).")
+    if a.game:
+        game = dict(zip("xywh", (int(v) for v in a.game.split(","))))
     f, g = scale_rect(face, info), scale_rect(game, info)
     layout = a.layout or entry.get("layout") or "stack"
     zoom = a.zoom or entry.get("zoom") or 1.0
@@ -801,6 +829,9 @@ def cmd_render(a: argparse.Namespace) -> None:
         out_fps = round(info["fps"]) or 30
         fps_f = f"fps={out_fps}"
         print(f"[aviso] Fuente a {info['fps']:.2f} fps: salida a {out_fps} fps (usa --interp para forzar 60).")
+    # Con -hwaccel los fotogramas llegan en NV12 (croma intercalado) y boxblur lo trata como planar:
+    # media imagen verde en los fondos desenfocados y en la censura. Se pasa a yuv420p nada más decodificar.
+    fps_f += ",format=yuv420p"
 
     censor = to_final(parse_ranges(a.censor), lead, pieces)
     mute = to_final(parse_ranges(a.mute), lead, pieces)
@@ -852,9 +883,22 @@ def cmd_render(a: argparse.Namespace) -> None:
                        f"[{last_top}][altc{i}]overlay=0:0:enable='{enable_expr(rs)}'"
                        + ("[top]" if i == n_alt - 1 else f"[top{i + 1}]")]
             last_top = f"top{i + 1}"
-        vchain += [f"[b]{crop_expr(g)},{fill(W, BOT_H)}"
-                   + (f",boxblur=40:5:enable='{blur_en}'" if blur_en else "") + "[bot]",
-                   "[top][bot]vstack=inputs=2[stk]"]
+        blur_f = f",boxblur=40:5:enable='{blur_en}'" if blur_en else ""
+        if a.game_fit:
+            # --game-fit: la pantalla entera (menús, textos de la consola) cabe a lo ancho sobre su propio
+            # fondo desenfocado. Gancho arriba, sobre el desenfoque; subtítulos debajo del juego.
+            fh = min(BOT_H, even(W * g["h"] / g["w"]))
+            fy = min(BOT_H - fh, 240)
+            vchain += [f"[b]{crop_expr(g)},split=2[gfa][gfb]",
+                       f"[gfa]scale={W // 4}:{BOT_H // 4}:force_original_aspect_ratio=increase,"
+                       f"crop={W // 4}:{BOT_H // 4},boxblur=12:2,scale={W}:{BOT_H}:flags=bilinear,"
+                       f"eq=brightness=-0.15:saturation=1.2,setsar=1[gfbg]",
+                       f"[gfb]scale={W}:{fh}:flags=lanczos,setsar=1{blur_f}[gffg]",
+                       f"[gfbg][gffg]overlay=0:{fy}[bot]"]
+            sub_y = min(H - 330, TOP_H + fy + fh + 90)
+        else:
+            vchain += [f"[b]{crop_expr(g)},{fill(W, BOT_H)}{blur_f}[bot]"]
+        vchain.append("[top][bot]vstack=inputs=2[stk]")
         if nocam:
             # En los planos sin facecam se muestra el fotograma completo (como lo montó el editor).
             fl, _, _ = blur_branch("c", "full", info, 1.0, blur_en, "fb")
@@ -968,6 +1012,9 @@ def cmd_render(a: argparse.Namespace) -> None:
 
     out_dir = autor_dir(a.streamer, "shorts")
     name = a.name or f"{(a.streamer or 'clip')}_{int(ss)}"
+    base_name = name
+    if a.larga:  # versión larga (TikTok): <name>_larga.mp4 y su propio .ass (<name>_larga.ass)
+        name = f"{name}_larga"
     out = (out_dir / f"{name}.mp4").resolve()
 
     # --------- subtítulos (se queman al final)
@@ -984,7 +1031,8 @@ def cmd_render(a: argparse.Namespace) -> None:
     else:
         words = None
         if a.subs_vtt:
-            words = vtt_words(Path(a.subs_vtt), a.vtt_offset, ss0, clip_dur, keep or None)
+            words = vtt_words(Path(a.subs_vtt), section_start(Path(a.input), a.vtt_offset), ss0, clip_dur,
+                              keep or None)
             subs_src = "vtt"
             print(f"[info] Subtítulos desde {Path(a.subs_vtt).name}: {len(words)} palabras.")
         elif a.subs:
@@ -1064,6 +1112,7 @@ def cmd_render(a: argparse.Namespace) -> None:
         "comment_likes": a.comment_likes,
         "title": a.title,
         "promesa": a.promesa,
+        "version": "larga" if a.larga else "normal",
         "output": rel_path(out),
     }
     try:
@@ -1071,6 +1120,29 @@ def cmd_render(a: argparse.Namespace) -> None:
         print(f"[ok] Registrado en {rel_path(LEARN_LOG)} ({name})")
     except Exception as e:  # noqa: BLE001  (el vídeo ya está hecho: no se pierde por esto)
         print(f"[error] El short está bien, pero no pude actualizar {rel_path(LEARN_LOG)}: {e}")
+
+    if a.queue and a.larga:
+        queue_dir = autor_dir(a.streamer, "cola")
+        qj = queue_dir / f"{base_name}.json"
+        if not qj.exists():
+            print(f"[error] La versión larga se engancha al short normal, y no existe {rel_path(qj)}. "
+                  f"Renderiza antes '{base_name}' con --queue. El vídeo se queda en {rel_path(out)}.")
+            return
+        qv = queue_dir / out.name
+        shutil.move(str(out), qv)
+        rec["output"] = rel_path(qv)
+        try:
+            log_short(rec)
+        except Exception:  # noqa: BLE001
+            pass
+        meta = json.loads(qj.read_text(encoding="utf-8"))
+        meta["video_larga"] = qv.name
+        meta["duracion_larga"] = round(dur, 1)
+        if a.promesa is not None:
+            meta["promesa_larga"] = a.promesa
+        qj.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"[ok] Versión larga en cola: {qv} → enlazada en {qj.name} (TikTok/Instagram/Facebook; YouTube usa la normal)")
+        return
 
     if a.queue:
         queue_dir = autor_dir(a.streamer, "cola")
@@ -1103,8 +1175,13 @@ def cmd_render(a: argparse.Namespace) -> None:
             "platforms": ["youtube", "tiktok", "instagram", "facebook"],
             "status": "pending_review",
         }
-        (queue_dir / f"{out.stem}.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2),
-                                                   encoding="utf-8")
+        qj = queue_dir / f"{out.stem}.json"
+        if qj.exists():  # re-render de la normal: se conserva la versión larga ya enlazada
+            old = json.loads(qj.read_text(encoding="utf-8"))
+            for k in ("video_larga", "duracion_larga", "promesa_larga"):
+                if k in old and (queue_dir / str(old.get("video_larga", ""))).is_file():
+                    meta[k] = old[k]
+        qj.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"[ok] En cola: {qv} (+ .json, estado pending_review)")
 
 
@@ -1129,6 +1206,8 @@ def cmd_limpiar(a: argparse.Namespace) -> None:
         # un render de shorts/ solo sobra si su short ya existe en la cola (o ya se publicó en todo)
         a_salvo = {m["_stem"] for m in metas
                    if m.get("status") == "published" or (m["_json"].parent / m.get("video", "")).is_file()}
+        a_salvo |= {f"{m['_stem']}_larga" for m in metas
+                    if m.get("status") == "published" or (m["_json"].parent / str(m.get("video_larga", ""))).is_file()}
         for v in (d / "shorts").glob("*.mp4"):
             if v.stem in a_salvo:
                 borrar.append(v)
@@ -1183,8 +1262,13 @@ def main() -> None:
                    help="stack = facecam arriba/gameplay abajo; blur = sin facecam, gameplay sobre fondo desenfocado "
                         "(por defecto: el 'layout' del streamer en streamers.json, o stack)")
     r.add_argument("--zoom", type=float, help="layout blur: recorte central (1.0 = 16:9 completo, 1.33 = 4:3, 1.6 más cerca)")
+    r.add_argument("--game-fit", action="store_true",
+                   help="layout stack: el gameplay (o --game X,Y,W,H) entero a lo ancho bajo la cam, sobre fondo "
+                        "desenfocado, en vez de recortarlo. Para menús o textos de consola que hay que leer")
+    r.add_argument("--game", help="recorte del gameplay X,Y,W,H sobre 1920x1080 (por defecto, el de streamers.json)")
     r.add_argument("--hook", help="texto gancho de los primeros segundos")
-    r.add_argument("--hook-secs", type=float, default=3.0)
+    r.add_argument("--hook-secs", type=float, default=4.5,
+                   help="segundos del gancho de texto (referencias GTA VI: mediana 4,5 s)")
     r.add_argument("--keep", nargs="*", default=[],
                    help="cortes en salto: tramos a conservar, relativos a --start, que se montan en el orden dado "
                         "(pueden ir desordenados o repetirse; p.ej. 0-12.5 18-61). --censor/--mute/--music/--punch-in "
@@ -1245,6 +1329,9 @@ def main() -> None:
     r.add_argument("--promesa", type=float,
                    help="segundo del short en el que se ve lo que promete el título (prueba del título honesto)")
     r.add_argument("--no-credit", dest="credit", action="store_false", help="no mostrar el @ del streamer")
+    r.add_argument("--larga", action="store_true",
+                   help="versión larga para TikTok (61–75 s; TikTok solo paga vídeos de más de 1 min): se guarda como "
+                        "<name>_larga y se enlaza al .json de <name> en la cola. YouTube sigue usando la normal")
     r.add_argument("--queue", action="store_true", help="mover a creadores/<autor>/cola/ con metadatos (pending_review)")
     r.add_argument("--title")
     r.add_argument("--source", help="URL del vídeo original (se añade a la descripción como crédito)")

@@ -16,18 +16,39 @@ Canal **Vice Reactions** (`@vice_reactions`) en YouTube, TikTok, Instagram y Fac
 ### Calidad antes que cantidad
 - **Mejor 3 shorts buenos que 12 flojos.** De cada vídeo fuente solo salen los momentos fuertes. `scout.py` ya filtra: por defecto deja como mucho 8 candidatos y solo los que tienen al menos el 40 % de la puntuación del mejor (`--top` y `--min-score`).
 - **Lo primero, historias sueltas y completas de ≤60 s**: planteamiento → remate → reacción. Son las que mejor funcionaron (ver §2).
+- **Duración por red** (estudio del 9 dic):
+  - **YouTube:** ≤45 s, mejor 10–35 s, y nunca más de 60. De los 100 Shorts de GTA VI más vistos, ninguno pasa de 60 s, y los de 61–90 s rinden 0,30 veces la mediana de su canal.
+  - **TikTok:** admite 61–90 s sin pérdida (mediana relativa 1,00), y solo lo que pasa de 1 min cuenta para Creator Rewards. Si la historia da para ello sin relleno, versión de 61–75 s para TikTok; si no, la corta.
+  - **Dos versiones por short (el usuario lo aprobó el 9 dic):**
+    1. Primero la normal: `render … --queue`. Crea el `.json` y va a YouTube.
+    2. Después la larga, con el mismo `--name` y `--larga` (sus propios `--start/--end/--keep`). Se guarda como `<name>_larga.mp4`, con su `.ass` `<name>_larga.ass`, y se enlaza en el `.json` como `video_larga`.
+    3. `publish.py` sube la larga a las redes de `version_larga_en` (`publish_config.json`: TikTok, Instagram y Facebook) y la normal a YouTube.
+    4. `carpeta` deja la larga numerada para subirla a mano y la normal en `youtube_auto/`. Al publicarse se borran las dos.
+    5. `revisar` muestra las dos.
+  - La larga no se rellena: se gana con el planteamiento completo (p. ej. la venta antes del "Crimen denunciado") o con un cierre extra ("le he dado en la pierna y ha muerto"). Si la historia no da para más de 60 s, no se hace.
 - **Partes solo si la historia no cabe sin perder el remate y cada parte tiene su propio mini-remate.** Nunca para alargar ni para sacar más vídeos. Máximo 3.
   - El scout lo indica: marca cada arco como `suelta` o `larga`. En los largos propone partes solo si encuentra 2 o más picos separados; si no, propone **recortar a ≤60 s**.
 - Un candidato vale si en 1–2 s se entiende qué pasa, tiene escalada, el remate se ve en pantalla y la reacción del streamer está entera.
 
-### Honestidad: sin clickbait
-- **Lo que promete el título y el gancho tiene que verse en el vídeo.** Exagerar el tono vale ("la física de GTA 6 es DEMASIADO real"); prometer algo que no pasa, no.
-- **Prueba del título honesto:** antes de renderizar, anota el segundo exacto en el que se ve la promesa y pásalo con `--promesa SEG`. Se guarda en `aprendizaje/shorts.jsonl` y el render avisa si cae fuera del clip. El scout da la "promesa" de cada candidato (su pico).
-- Nada de títulos vagos tipo "Esto le pasa a…" si el vídeo no lo enseña claro. Mejor describir lo que pasa: "Rubius descubre la física más realista de GTA 6 con una excavadora 😳".
-- Nunca inventar frases del streamer. El crédito va siempre: el @ en el vídeo y "Vídeo completo: URL" en la descripción.
+### Clickbait real (usuario, 9 dic 2026: "está bien para ganar visitas, pero que sea un clickbait real")
+- **Se permite y se busca el clickbait, siempre que se cumpla.** Vale la intriga ("…Y PASÓ ESTO", "acaba fatal 💀", "NADIE SE ESPERABA EL FINAL"), la exageración, el misterio y la emoción fuerte. El short más visto del canal (Rubius y el Uber, >8.000 vistas en TikTok) usa justo eso: gancho "PIDIÓ UN UBER EN GTA 6 Y PASÓ ESTO" y título "…y acaba fatal 💀".
+- **Clickbait real = lo que se insinúa pasa de verdad en el clip**, y el remate está a la altura de la intriga. Si el gancho dice "y pasó esto", lo que pasa tiene que ser fuerte.
+- **Prohibido el clickbait falso:**
+  - prometer algo que no ocurre o que ocurre en otro clip;
+  - inventar frases del streamer;
+  - afirmar como hecho lo que es falso (el "cadáver" que era un M7 noqueado va entre comillas, como palabra suya).
+- **Prueba:** antes de renderizar, anota el segundo en el que se cumple la intriga y pásalo con `--promesa SEG`. Se guarda en `aprendizaje/shorts.jsonl` y el render avisa si cae fuera del clip. El scout da la "promesa" de cada candidato (su pico).
+- El crédito va siempre: el @ en el vídeo y "Vídeo completo: URL" en la descripción.
+
+### Continuidad primero (IlloJuan, 8 dic 2026: el usuario descartó los 2 shorts por "muchos cortes, no hay continuidad")
+- **Por defecto, un solo tramo continuo, sin cortes dentro**, como hace gta6-clipper: empieza en la frase que plantea la historia y acaba justo después del remate, las dos veces en una pausa real del audio (mirar el RMS cada 100 ms y no solo el VTT). Margen: unos −0,25 s antes de la primera palabra y +0,3 s después de la última.
+- `--keep` solo para quitar **un** bloque muerto claro (más de 5 s sin nada) o una interrupción ajena a la historia. Nunca 7–8 tramos para quedarse con "las mejores frases": el resultado se nota a saltos.
+- Las pausas cortas (1–3 s) de nervios o mientras pasa algo en pantalla se quedan: son naturales.
+- Con música con derechos (radio), el tramo continuo tiene que caber en ≤60 s. Si no cabe, se elige otro inicio y no se recorta por dentro.
+- **Antes de elegir tiempos, comprobar que la sección está sincronizada** (§3, casos especiales): un desfase de 7–10 s hizo que todos los cortes cayeran a media frase.
 
 ### Cortes y final (lo que más le gustó al usuario, DjMaRiiO «Mandy, el fregadero»)
-- Solo las frases del streamer que cuentan la historia, en orden: anticipa → avisa → reacciona. Todo lo demás fuera con `--keep` (5–9 tramos está bien), aunque la cinemática siga.
+- Solo las frases del streamer que cuentan la historia, en orden: anticipa → avisa → reacciona. Funcionó con DjMaRiiO en una cinemática larga (`--keep` con 5–9 tramos), pero **con IlloJuan el usuario lo rechazó por falta de continuidad**: mira «Continuidad primero» y recorta por dentro solo si de verdad hace falta.
 - **La escena clave del juego se ve entera, sin cortes** (el usuario descartó una parte 2 que cortaba cuando Mandy se iba). Los cortes, solo en las reacciones de antes y después. Si así pasa de 60 s, se acepta (YouTube admite hasta 3 min sin música con derechos).
 - **Que no se note forzado** (el usuario rechazó una versión así):
   - cada corte cae en una pausa real, nunca a media palabra (mirar los tiempos de palabra del VTT);
@@ -39,8 +60,10 @@ Canal **Vice Reactions** (`@vice_reactions`) en YouTube, TikTok, Instagram y Fac
 
 ### Gancho, primer segundo y final
 - La cara del streamer se ve en el primer fotograma. Nunca abrir con un plano del editor sin cam, un menú o negro.
-- Se oye la voz en ≤1 s y la situación queda planteada en ≤3 s. Lo ideal es empezar en la frase que la anuncia ("pídete un taxi", "¿qué pasa si…?").
-- Gancho de texto: 2 líneas en MAYÚSCULAS, ≤28 caracteres por línea, durante 3 s. Plantea sin destripar el remate.
+- **La situación se entiende en el segundo 0**, por el gancho de texto o por la imagen, y la voz llega en ≤1 s si se puede. Lo ideal es empezar en la frase que la anuncia ("pídete un taxi", "¿qué pasa si…?"). En los virales de GTA VI, 20/28 llevan texto desde el segundo 0, aunque el remate llega a los 15 s de mediana.
+- Gancho de texto: 2 líneas en MAYÚSCULAS, ≤28 caracteres por línea, **durante 4,5 s** (el render lo hace por defecto; mediana de los virales de GTA VI). Si es un POV o una etiqueta, puede ir fijo todo el vídeo.
+  - **Lo que funciona:** nombrar la situación ("TIENE QUE DISPARARLE EN LOS HUEVOS") o el resultado ("UN RETROVISOR MATA A RUBIUS"), una promesa de prueba ("COMPRUEBA EL REALISMO…"), un POV que se entienda solo, o la pregunta de un personaje citada.
+  - **Lo que no funciona:** la curiosidad vaga, salvo que el título la resuelva, y las preguntas al espectador que no tienen que ver con el clip (12 mil vistas).
 - El final llega ≤3 s después de que empiece la última frase citable, sin cortar palabras. En series, "SIGUE EN LA PARTE n".
 
 ### Título, descripción y hashtags
@@ -62,6 +85,10 @@ Canal **Vice Reactions** (`@vice_reactions`) en YouTube, TikTok, Instagram y Fac
 |---|---|---|---|---|
 | 6 dic 2026 | TikTok | Los 12 de Rubius ("Conseguí 6 Estrellas"), todos a la vez y públicos, subidos a mano | Los más vistos fueron **uber** (NPC, 55 s) y **excavadora** (física, 35 s), con ~100 vistas cada uno | Las historias **sueltas** rinden más que las partes de una serie. La muestra es pequeña (1 día, cuenta nueva): hay que confirmarlo |
 | 6 dic 2026 | YouTube | Los 12, públicos y en automático (`publish.py`) | Pendiente de métricas | La cuota diaria dio para 10 subidas; las 2 últimas, al día siguiente |
+| 9 dic 2026 | TikTok | Los mismos 12, 3 días después | **rubius_uber pasa de 8.000 vistas**: el que más revuelo ha tenido en el canal | Lo que tiene: interacción con NPC, el momento que la comunidad ya había votado (comentario con 466 likes), un solo tramo sin cortes de 55 s y gancho de intriga real ("PIDIÓ UN UBER EN GTA 6 Y PASÓ ESTO" / "…y acaba fatal 💀") |
+| 9 dic 2026 | TikTok (cuenta) | 2–8 dic | 12,2 mil vistas (pico el 7 dic), **28 visitas al perfil, 0 comentarios**, 350 me gusta, 8 compartidos | Ven el vídeo, pero no van al perfil ni comentan: sin seguidores no se monetiza. Hay que trabajar la conversión |
+| 9 dic 2026 | Instagram | IlloJuan billar y 4 de DjMaRiiO, a mano el 8 dic | 130–164 vistas cada uno en 1 día; Anuel, 4 (¿música bloqueada?) | Reparto parejo; la música funciona |
+| 9 dic 2026 | YouTube | Canal, 28 días | 88 vistas, 0 suscriptores; top: excavadora (56) | YouTube apenas reparte. Ahí gana la física, no el Uber |
 
 Detalle en `aprendizaje/metricas/`. Cada tanda nueva se apunta aquí y en `aprendizaje/patrones.md` como `[propio n=…]`.
 
@@ -84,7 +111,36 @@ Detalle en `aprendizaje/metricas/`. Cada tanda nueva se apunta aquí y en `apren
 6. **Revisar:** `python scripts/publish.py revisar --abrir` abre una página con los vídeos para marcar ✅/❌. El usuario pega el resultado y se ejecuta `publish.py approve …`.
 7. **Guardar para subir luego:** `python scripts/publish.py carpeta --autor X <nombres en orden> --abrir` → `~/Videos/Vice Reactions/para_subir/<autor>_<fecha>/`.
 8. **Publicar:** YouTube sale en automático (y Meta, cuando esté conectado). TikTok lo sube el usuario a mano (§6).
-8. **Limpiar:** `python scripts/gta_shorts.py limpiar` (simula) → `limpiar --si`. Los vídeos ya publicados en todas sus redes se borran solos.
+9. **Limpiar:** `python scripts/gta_shorts.py limpiar` (simula) → `limpiar --si`. Los vídeos ya publicados en todas sus redes se borran solos.
+
+### Casos especiales (IlloJuan, 8 dic 2026)
+- **Vídeos +18 (restricción de edad), solo con permiso del usuario:**
+  - `scout.py … --cookies-from-browser "opera:C:/Users/andre/AppData/Roaming/Opera Software/Opera GX Stable"`; el comando de descarga de `momentos.md` ya lleva las cookies.
+  - **Opera GX tiene que estar cerrado del todo**; si no, sale "Could not copy Chrome cookie database". Se le pide al usuario que lo cierre, nunca se le cierra el navegador.
+  - Si lee las cookies pero sigue diciendo "age-restricted", hay que actualizar yt-dlp (`winget upgrade yt-dlp.yt-dlp`): con versiones viejas falla el reto JS de YouTube.
+  - Estos vídeos no tienen heatmap: hay que usar `--comments 3000 --min-score 0.2` para ver más candidatos y luego filtrarlos leyendo la transcripción.
+- **Las secciones descargadas empiezan ANTES de lo pedido.** `--download-sections` corta en el fotograma clave anterior; con AV1/VP9 la diferencia fue de −6,9 s y −9,9 s. Con el desfase, los subtítulos iban por detrás de la voz y todos los cortes elegidos con el VTT caían a media frase. El final sí es exacto. Por eso:
+  - el comando de `momentos.md` nombra los archivos `sec_INICIO_FIN`;
+  - `gta_shorts.py` calcula el inicio real (FIN − duración), lo usa como `--vtt-offset` y avisa;
+  - `--start`/`--end`/`--keep` son **tiempos del archivo**: los tiempos de palabra se sacan con el inicio real, no con el nominal;
+  - comprobación rápida: comparar una frase del VTT con lo que se oye (o con Whisper) en el render.
+- **Menús de consola o textos que hay que leer** (Eliminar, descarga de 82 minutos): `--game 0,0,1920,1080 --game-fit` muestra la pantalla entera bajo la cam, sobre fondo desenfocado. Si la cam cambia de sitio en los menús, se usa otra entrada de `facecams` (`--facecam menu`).
+- **El remate se comprueba en la imagen, no solo en el audio.** IlloJuan dice "mi primer billar ganado" 16 s antes de meter la negra; el short termina en la pantalla real de VICTORIA.
+- **Canciones de la radio:** los subtítulos automáticos y Whisper transcriben mal la letra (Whisper, además, se desfasa con música). Esas líneas se corrigen o se quitan en el `.ass` antes del render final.
+
+### Directos largos (IlloJuan GTA VI #9, 6 h, 8 dic 2026)
+- **"Sign in to confirm you're not a bot"**: YouTube bloquea yt-dlp desde esta IP aunque el vídeo no sea +18. Se usan las mismas cookies de Opera GX (con Opera cerrado y el permiso del usuario).
+- **Cómo se revisa un directo de 6 h sin bajarlo entero:**
+  1. `scout.py --comments 3000 --min-score 0.2`, con todos los comentarios volcados y ordenados por likes;
+  2. leer la transcripción **entera** en tramos de 30 s y 5 s (aquí, el scout solo acertó 2 de los 4 elegidos);
+  3. previas a 360p de solo los candidatos (16 tramos, ~190 MB, en el scratchpad);
+  4. hojas de contacto, RMS y Whisper;
+  5. 1080p60 solo de los elegidos.
+- **Los comentarios corrigen al streamer:** "no tenía ningún cadáver, sino el miembro del M7 noqueado". El título no puede afirmar lo que él cree: "con alguien en el maletero", y "cadáver" va entre comillas, como palabra suya.
+- **Avisos del juego fuera del recorte** ("Crimen denunciado", dinero, estrellas, a la derecha): se añaden como línea `JUEGO:` con `subs_add.py`. Con `--game-fit` el texto queda demasiado pequeño.
+- **Diálogos de NPC que se solapan con la voz del streamer:** con `subs_add.py` y después bajarlos a `\pos(540,1250)\fs58`. Los subtítulos del juego quedan en los ~400 px de abajo, tapados por la interfaz de TikTok y Shorts.
+- **Whisper "small" alucina sobre voces en inglés** ("¡Aquí! ¡Aquí!" durante 15 s). Ahí manda el VTT, y Whisper solo completa las palabras que le faltan al VTT ("oportunidades", "rozarte").
+- **La radio del coche** sale como `[música]` en el VTT minutos antes. Si el clip va en coche y la radio estaba puesta, el tramo continuo tiene que caber en ≤60 s.
 
 ---
 
@@ -153,11 +209,32 @@ Reglas:
 ---
 
 ## 8. Tipos de contenido que funcionan
-- **Interacciones con NPC** (taxi o Uber, guardias): el formato más fuerte hasta ahora.
-- **Física, glitches y descubrimientos** ("la física es demasiado real"): enseñar el momento en el primer segundo.
-- **Retos con remate visible** (6 estrellas): mejor en un solo short si cabe.
-- **Radio y música:** la voz del streamer por encima y la canción muy baja (`--duck-db`), por Content ID.
+Orden por peso en 38 Shorts y 18 TikTok virales de GTA VI (estudio del 9 dic, `aprendizaje/referencias_gta6.md`):
+- **Lucía, la pareja y las relaciones**, incluida la vida real del streamer: la familia más repetida, con 10/38 en YouTube (mediana 750 mil) y 5/18 en TikTok. Ejemplos: los Outfits de Lucía (9,3 M) y Noe pilla a DjMaRiiO con Mandy (4,8 M en TikTok).
+- **Realismo, detalle y física** (pies negros, flotador, excavadora): igual o más que los NPC. En YouTube es la que mejor funciona, también en nuestro canal.
+- **Interacciones con NPC que se tuercen** (Uber, torre, engaño): mediana de 587 mil. En TikTok es nuestro mejor resultado.
+- **Vida real × juego** (QR real, la pareja frente a Mandy), **easter eggs con remate visual** y **fallos épicos** (borrar el juego).
+- **Sustos con fauna** (cocodrilos de DjMaRiiO, 4,5 M en TikTok): sobre todo en TikTok.
+- **Retos con remate visible** (6 estrellas): mejor en un solo short si cabe. Engancha la reacción física del streamer, no la persecución.
+- **Radio y música (baja prioridad):** solo 2/38 en la muestra y riesgo de Content ID. Voz del streamer por encima y canción muy baja (`--duck-db`).
 - **+18:** censurado (`--censor --beep`) y nunca descrito en el título.
+- **No funcionan:** misiones de la historia y charlas largas (0/28 virales).
+
+**Por red:** TikTok premia la emoción del streamer (gritos, sustos, NPC, pareja); en 31 clips de DjMaRiiO en las dos redes, TikTok ganó en 18. YouTube premia lo que se entiende sin sonido y se ve en bucle (Lucía, realismo, curiosidades).
+
+**Rapidez:** gana el primero que lo sube. En 3 de 4 momentos repetidos, las copias de 1–2 días después sacaron entre 40 y 450 veces menos. Publicar en ≤24–48 h desde el directo y, antes de cortar, buscar con `yt-dlp "ytsearch8:<streamer> gta 6 <momento>"` si ya está subido. Si 2 o más canales pasan de 100 mil, se descarta o se busca otro ángulo.
+
+**Comentarios y perfil:**
+- Casi nadie comenta (0,18–0,31 por cada 1.000 vistas).
+- Las preguntas en la descripción no funcionan (0 de 2).
+- **Fijar un comentario con un truco, un dato o un chiste** (lo fijan 7/28 virales y 0/10 de los bajos). Lo fija el usuario a mano.
+- Comentan más los momentos de identidad latina (acentos, países, artistas), los "históricos" y los que invitan a corregir.
+- Para que vayan al perfil: **sagas con personajes recurrentes** (capítulos cerrados en días distintos), no partes.
+
+**Originalidad (monetización):**
+- TikTok, YouTube, Facebook (marzo de 2026) e Instagram (30 abril 2026) castigan el contenido "no original". Instagram deja de recomendar las cuentas agregadoras.
+- Cada short tiene que aportar algo propio y visible: gancho y título propios, subtítulos editados, textos del juego o de NPC, cortes con criterio.
+- Nunca resubir con marcas de agua ajenas. La voz en off narrando no salva (12 mil).
 
 ---
 

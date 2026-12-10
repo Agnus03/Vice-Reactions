@@ -12,6 +12,17 @@ Cuando haya datos que la contradigan, la regla se corrige (no se borra) y se ano
 ## Momentos (qué cortar)
 - [usuario] **Calidad antes que cantidad** (6 dic): mejor 3 buenos que 12 flojos; solo momentos con planteamiento, remate visible y reacción. El scout filtra con `--min-score` (40 % del mejor) y `--top 8`.
 - [propio n=12, TikTok 6 dic] **Las historias sueltas rinden más que las partes**: uber (55 s) y excavadora (35 s), los 2 únicos sueltos, fueron los más vistos (~100). Muestra pequeña: confirmar con YouTube. Detalle en `aprendizaje/metricas/2026-12-06_tiktok.md`.
+- [propio n=1, TikTok 9 dic] **rubius_uber pasa de 8.000 vistas** (el 6 dic tenía ~100): NPC + situación cotidiana que se tuerce, el minuto con el comentario más votado (466 likes), 55 s sin cortes y gancho de intriga real. Detalle en `aprendizaje/metricas/2026-12-09_tiktok.md`.
+- [propio, 9 dic, 3 redes] **Cada red premia algo distinto:** TikTok, el NPC (Uber, >8 mil); YouTube, la física (excavadora, 56 de 88 vistas del canal); Instagram, reparto parejo con música (130–164 por reel). **Conversión casi nula:** 28 visitas al perfil y 0 comentarios con 12,2 mil vistas en TikTok. Detalle en `aprendizaje/metricas/2026-12-09_multired.md`.
+- [usuario 9 dic] **Objetivo: monetizar; público LATAM.** Optimizar seguidores, comentarios y duración apta para los programas de pago, no solo picos de vistas.
+- [ref-gta6 9 dic] Estudio de 38 Shorts y 20 TikTok virales de GTA VI, más metadatos de 2.411 (`aprendizaje/referencias_gta6.md`):
+  - **Familias que más se repiten:** Lucía y pareja (10/38 YT, 5/18 TT), realismo y física, NPC que se tuerce, vida real × juego, sustos con fauna. Radio, solo 2/38. Misiones e historia: 0.
+  - **Gana el primero:** en 3 de 4 momentos repetidos, las copias de 1–2 días después sacaron entre 40 y 450 veces menos.
+  - **Cara en el primer fotograma:** 26/28 en YT y 17/18 en TT. Texto de gancho desde el segundo 0 en 20/28, con 4,5 s de mediana. El remate llega a los 15 s de mediana.
+  - **Cortes:** mediana de 0,76 cada 10 s. **Duración:** ningún Short del top 100 pasa de 60 s; en TikTok, los de 61–90 s rinden igual que los cortos.
+  - **Redes:** TikTok gana en 18 de 31 clips que DjMaRiiO subió a las dos (reacción y sustos). YouTube gana con lo visual que se entiende sin sonido.
+  - **Comentarios:** 0,18–0,31 por cada 1.000 vistas; las preguntas en la descripción sacaron 0; el comentario fijado sale en 7/28 virales y en 0/10 de los bajos. 13/28 virales son de canales con menos de 2.000 subs: los clips dan vistas, no seguidores.
+  - **Clickbait:** real en 33/38. El único falso tuvo 12 mil.
 - [usuario] Historias completas: planteamiento → escalada → remate → reacción. Nunca cortar antes del remate.
 - [scout] El comentario con minuto más votado marca el mejor momento. En Rubius: 8:43, 465 likes, el taxi que vuelca, que fue el short con la historia más redonda.
 - [scout] Los comentarios con minuto también descubren categorías que la transcripción no ve: la frase de un NPC (17:31), un glitch visual (1:50), la banda sonora (13:41).
@@ -19,6 +30,8 @@ Cuando haya datos que la contradigan, la regla se corrige (no se borra) y se ano
 - [hipótesis] Las interacciones con NPC (taxi, guardia) y los retos con remate visible (6 estrellas) retienen más que el paisaje o los menús.
 - [hipótesis] Lo que dice el propio juego (avisos, trofeos, subtítulos de NPC, mensajes del chat en pantalla) da contexto sin explicar nada: dejarlo visible.
 - [hipótesis] El editor del streamer marca el clímax con zooms, rótulos ("ELIMINADA") y memes. Si hay uno cerca, el remate está ahí.
+- [propio, IlloJuan #9, 8 dic] En directos sin editar (6 h, sin heatmap), el scout solo encontró 2 de los 4 elegidos (inventor y cadáver). La carrera y la excavadora salieron de leer la transcripción entera. Descartados por remate débil o poca reacción: caimán (oscuro), gafas de Jason (chiste repetido), clon (habla poco), súplex del queso (casi todo NPC), Capri (1 min de diálogo antes de la acción).
+- [propio] Los comentarios con minuto corrigen hechos ("no era un cadáver, era un M7 noqueado"). Leerlos antes de escribir el título.
 
 ## Primer segundo y gancho
 - [usuario] Gancho en 2 líneas, MAYÚSCULAS, entre la cam y el gameplay.
@@ -31,6 +44,7 @@ Cuando haya datos que la contradigan, la regla se corrige (no se borra) y se ano
 
 ## Ritmo
 - [usuario 6 dic, DjMaRiiO «Mandy, el fregadero»] **Cortes que le gustan:** se queda solo con las frases del streamer que cuentan la historia (anticipa → avisa → reacciona) y salta todo lo demás, incluso dentro del mismo tramo (`--keep` con 5–9 tramos). El final es **su frase**: "TikTok, ahora me estáis viendo a mí solo", "sabía que podrías comértela… ah, no, camelarlo". Pidió una parte 2 con el mismo estilo.
+- [usuario 8 dic, IlloJuan] **Muchos cortes = sin continuidad:** descartó 2 shorts hechos con 7–8 tramos ("hay muchos cortes, no hay continuidad… que sean continuos y naturales"). Rehechos como un solo tramo continuo, con inicio y final en pausas reales. Regla vigente: continuidad primero, `--keep` solo para un bloque muerto claro.
 - [usuario 6 dic] **Que no se note forzado:** rechazó una parte 2 con cortes a media palabra, una frase suelta de la escena anterior y un final en pregunta sin respuesta. Cortar en pausas, mantener la lógica del diálogo tras cada salto y cerrar con la respuesta (pregunta → remate).
 - [usuario 6 dic] **La escena clave del juego se ve entera** (Mandy enfadándose y yéndose): descartó la versión que cortaba justo cuando se iba. Los cortes van en las reacciones de después, no dentro de la escena. Si así pasa de 60 s, vale (hasta 3 min).
 - [usuario] Cortes en salto para quitar tiempos muertos (trayectos, despegues largos, silencios).
@@ -47,7 +61,7 @@ Cuando haya datos que la contradigan, la regla se corrige (no se borra) y se ano
 
 ## Títulos y descripción
 - [usuario 6 dic] **Descripción con gracia:** una frase que cuente lo que pasa con una cita del streamer (`--descripcion`), no solo el título. Ejemplo: "Pausa el juego por unos «gritos»… Según él, solo se estaban comiendo «una tarta de queso» 🍰😂".
-- [usuario 6 dic] **Sin clickbait**: lo que dice el título o el gancho se ve en el vídeo (exagerar el tono vale). Se anota el segundo con `--promesa`. Fuera los títulos vagos ("Esto le pasa a Rubius cuando…").
+- [usuario 9 dic, corrige el 6 dic] **Clickbait real:** la intriga y la exageración valen para ganar visitas ("…Y PASÓ ESTO", "acaba fatal 💀"), pero lo que se insinúa tiene que pasar en el clip y estar a la altura. Prohibido prometer lo que no ocurre, inventar frases o afirmar hechos falsos. Se anota el segundo con `--promesa`.
 - [ref 12/15] El título lleva el nombre del streamer (rinde más en 4 de 6 canales). [ref 13/14] Es una afirmación en presente de 7–12 palabras (los de ≤6 palabras rinden menos en 8 de 10 canales). [ref 0/15] Ninguno es una pregunta.
   - Formato: "Rubius roba un caza de la base militar de GTA 6 ✈️💥".
 - [ref 9/15] 1–2 emojis al final y 2–3 hashtags (#streamer #gta6). Sin listas largas.
@@ -71,3 +85,7 @@ Detalle completo en `aprendizaje/referencias.md`: 15 Shorts de 7 canales, 45 M d
 - 2026-11-25: añadidas las reglas `[ref]` del estudio de referencias. Corrige "acción > cara" (gana la cara) y deja como A/B el gancho de ≥4 s, las preguntas, el cold open, la barra y las partes.
 - 2026-12-06 (noche): tanda de DjMaRiiO (8 shorts aprobados de 10). Aprendido: cortes con solo las frases que cuentan la historia y final en su frase, descripciones con cita, foto de quien nombra (`--imagen`), y que la cam del streamer cambia de sitio (`--facecam`, `--cam-tramo`). Los de música (Pepas, Anuel, Bad Bunny) le gustan pese al riesgo de Content ID.
 - 2026-12-06: primera métrica propia (TikTok: los sueltos ganan a las partes) y feedback del usuario: calidad antes que cantidad, sin clickbait, nada de partes para alargar. Corrige la regla de partes del 24 nov.
+- 2026-12-08 (noche): IlloJuan GTA VI #9 (6 h), revisado entero (transcripción, 357 comentarios y 16 previas). Salen 4 sueltos, como mucho con un corte cada uno: cadáver (39 s), inventor (47 s), carrera (59 s, radio) y excavadora (68 s, sin cortes). Pendiente del visto bueno del usuario.
+- 2026-12-09: el Uber pasa de 8.000 vistas en TikTok. El usuario cambia la regla: clickbait sí, pero real. Se lanza un estudio de clips virales de GTA 6 (TikTok y YouTube).
+- 2026-12-09 (tarde): estudio de clips virales de GTA VI (YouTube y TikTok). Gancho de 4,5 s por defecto, §8 ampliado (Lucía, realismo, fauna, rapidez, comentario fijado, originalidad) y duración por red pendiente de decisión.
+- 2026-12-09 (noche): dos versiones por short (`--larga`). Los 4 de IlloJuan quedan con la normal para YouTube (38–47 s) y la larga para TikTok (68–75 s).

@@ -76,6 +76,9 @@ def mmss(t: float) -> str:
     return f"{t // 3600}:{t % 3600 // 60:02d}:{t % 60:02d}" if t >= 3600 else f"{t // 60:02d}:{t % 60:02d}"
 
 
+YTDLP_EXTRA: list[str] = []  # p. ej. --cookies-from-browser para vídeos con restricción de edad
+
+
 def tool(name: str) -> str:
     p = shutil.which(name)
     if p:
@@ -115,7 +118,7 @@ def cached_info(vid: str) -> tuple[dict | None, Path | None]:
 
 def fetch_info(url: str, max_comments: int) -> dict:
     """Metadatos + comentarios top (sin escribir archivos)."""
-    cmd = [tool("yt-dlp"), "--no-warnings", "--skip-download", "--write-comments", "-j",
+    cmd = [tool("yt-dlp"), *YTDLP_EXTRA, "--no-warnings", "--skip-download", "--write-comments", "-j",
            "--extractor-args", f"youtube:max_comments={max_comments},all,0;comment_sort=top", url]
     res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if res.returncode != 0 or not res.stdout.strip():
@@ -126,7 +129,7 @@ def fetch_info(url: str, max_comments: int) -> dict:
 def fetch_vtt(url: str, out: Path, lang: str) -> Path | None:
     for p in sorted(out.glob("subs*.vtt")):
         return p
-    cmd = [tool("yt-dlp"), "--no-warnings", "--skip-download", "--write-subs", "--write-auto-subs",
+    cmd = [tool("yt-dlp"), *YTDLP_EXTRA, "--no-warnings", "--skip-download", "--write-subs", "--write-auto-subs",
            "--sub-langs", f"{lang}.*,{lang}", "--sub-format", "vtt", "-o", str(out / "subs.%(ext)s"), url]
     subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
     hits = sorted(out.glob("subs*.vtt"))
@@ -339,6 +342,8 @@ def main() -> None:
     ap.add_argument("--min-score", type=float,
                     help="fracción de la puntuación del mejor que hay que superar (por defecto 0.4)")
     ap.add_argument("--refrescar", action="store_true", help="volver a pedir metadatos y comentarios a YouTube")
+    ap.add_argument("--cookies-from-browser", help="p. ej. \"opera:C:/Users/<tú>/AppData/Roaming/Opera Software/Opera GX Stable\" "
+                                                  "para vídeos con restricción de edad (solo con permiso del usuario)")
     ap.add_argument("--comments", type=int, default=600, help="comentarios top a analizar")
     ap.add_argument("--lang", default="es")
     ap.add_argument("--out", help="carpeta de salida (por defecto creadores/<autor>/fuentes/<id>)")
@@ -346,6 +351,8 @@ def main() -> None:
                     help="sección descargada ARCHIVO@SEGUNDO_INICIO para afinar con volumen y planos del editor")
     ap.add_argument("--streamer", help="autor (clave de streamers.json). Por defecto se detecta por el canal")
     a = ap.parse_args()
+    if a.cookies_from_browser:  # vídeos con restricción de edad: la sesión de YouTube del navegador del usuario
+        YTDLP_EXTRA[:] = ["--cookies-from-browser", a.cookies_from_browser]
     ensure_ffmpeg_on_path()
     if a.pendientes:
         run_pending(a)
@@ -524,7 +531,7 @@ def scout_one(url: str, a: argparse.Namespace, hint: str | None = None) -> tuple
          "+ 0,6·Sw (tacos) + 0,5·Z (ritmo) + 2·Ed (planos del editor) + 0,8·Lp (picos de volumen).", "",
          f"Solo momentos con ≥{(a.min_score if a.min_score is not None else 0.4):.0%} de la fuerza del mejor (calidad antes que cantidad). "
          "**suelta** = cabe entera en ≤60 s (lo que mejor funciona); **larga** = ver la sugerencia: partes solo si hay "
-         "varios remates propios. **Promesa** = el segundo que el título tiene que describir (sin clickbait).", "",
+         "varios remates propios. **Promesa** = el segundo que el título tiene que describir (clickbait real: lo que se insinúa pasa).", "",
          "| # | Arco sugerido | Dur. | Tipo | Punt. | Categoría | Promesa | Señales | Por qué |",
          "|---|---|---|---|---|---|---|---|---|"]
     for c in cands:
@@ -547,8 +554,11 @@ def scout_one(url: str, a: argparse.Namespace, hint: str | None = None) -> tuple
     top = merge_ranges([(c["start"], c["end"]) for c in cands], 8, dur)
     secs = " ".join(f'--download-sections "*{mmss(x)}-{mmss(y)}"' for x, y in top)
     L += ["## Descargar solo los mejores tramos", "", "```bash",
-          f'yt-dlp -f "bv*[height<=1080][fps>50]+ba/bv*[height<=1080]+ba" --merge-output-format mp4 {secs} '
-          f'-o "{gs.rel_path(out)}/sec_%(section_start)04d.%(ext)s" "{url}"', "```", "",
+          f'yt-dlp {" ".join(chr(34) + x + chr(34) if " " in x else x for x in YTDLP_EXTRA)} '
+          f'-f "bv*[height<=1080][fps>50]+ba/bv*[height<=1080]+ba" --merge-output-format mp4 {secs} '
+          # INICIO_FIN en el nombre: yt-dlp empieza en el fotograma clave anterior (con AV1/VP9, varios segundos
+          # antes) y gta_shorts.py calcula el inicio real como FIN − duración (section_start).
+          f'-o "{gs.rel_path(out)}/sec_%(section_start)05d_%(section_end)05d.%(ext)s" "{url}"', "```", "",
           "Siguiente paso: revisar cada candidato con la skill `enganche` (gancho, primer plano, remate, partes) "
           "antes de renderizar."]
     (out / "momentos.md").write_text("\n".join(L) + "\n", encoding="utf-8")

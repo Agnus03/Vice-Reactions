@@ -6,7 +6,7 @@ description: Crea shorts verticales 9:16 (historias completas de ≤60 s; partes
 # gta-shorts
 
 Script: `scripts/gta_shorts.py` (raíz del proyecto). Configuración por streamer: `streamers.json`.
-**Reglas vigentes del canal en `SKILLS_GTA6_SHORTS.md`** (calidad antes que cantidad, sin clickbait, eficiencia). Léelo antes de cortar.
+**Reglas vigentes del canal en `SKILLS_GTA6_SHORTS.md`** (calidad antes que cantidad, clickbait real, eficiencia). Léelo antes de cortar.
 Requisitos: `ffmpeg`/`ffprobe` y Python 3.10+ en el PATH. Opcional: `pip install faster-whisper` para `--subs` y `yt-dlp` para descargar.
 
 ## Flujo
@@ -90,6 +90,7 @@ Requisitos: `ffmpeg`/`ffprobe` y Python 3.10+ en el PATH. Opcional: `pip install
 | `--descripcion "…"` | Frase con lo que pasa y una cita del streamer; va en la descripción tras el título |
 | `--promesa SEG` | Segundo del short en el que se ve lo que promete el título. Se guarda en `shorts.jsonl` y avisa si cae fuera del clip |
 | `--queue` | **Mueve** a `creadores/<autor>/cola/` con un `.json` en estado `pending_review` |
+| `--larga` | Versión para TikTok (61–75 s; TikTok solo paga vídeos de más de 1 min), con el mismo `--name` y sus propios tiempos. Se guarda como `<name>_larga.mp4` (y su `.ass`) y se enlaza al `.json` de la normal (`video_larga`). `publish.py` la sube a TikTok, Instagram y Facebook; YouTube usa la normal (≤45 s, hasta 60). Primero se renderiza la normal |
 | `--no-credit` | Oculta el @ del streamer (por defecto se muestra) |
 
 ## Reglas

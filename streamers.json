@@ -96,5 +96,49 @@
     ],
     "facecam": null,
     "gameplay": null
+  },
+  "illojuan": {
+    "handle": "@IlloJuan",
+    "canales": [
+      "IlloJuan",
+      "illojuan",
+      "Illojuan"
+    ],
+    "facecam": {
+      "x": 44,
+      "y": 518,
+      "w": 292,
+      "h": 173
+    },
+    "gameplay": {
+      "x": 504,
+      "y": 0,
+      "w": 911,
+      "h": 1080
+    },
+    "_fuente": "directo de YouTube (GTA VI #1): cam cuadrada con marco rosa a la izquierda; en el juego a media altura, en los menús de PS5 y la pantalla de espera más arriba (--facecam menu). Se recorta la franja de la cara.",
+    "facecams": {
+      "juego": {
+        "x": 44,
+        "y": 518,
+        "w": 292,
+        "h": 173
+      },
+      "menu": {
+        "x": 46,
+        "y": 338,
+        "w": 294,
+        "h": 174
+      }
+    }
+  },
+  "vegetta777": {
+    "handle": "@vegetta777",
+    "canales": [
+      "VEGETTA777",
+      "Vegetta777",
+      "vegetta777"
+    ],
+    "_fuente": "pendiente de calibrar (vídeo editado de YouTube, 9 dic 2026)"
   }
 }

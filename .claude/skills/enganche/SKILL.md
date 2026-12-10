@@ -9,7 +9,7 @@ Objetivo: que el espectador no deslice en el primer segundo y llegue al final, o
 
 **Lee primero `SKILLS_GTA6_SHORTS.md` (manual vigente del canal, §1 Reglas y §2 Resultados)** y después `aprendizaje/patrones.md`, que guarda la evidencia de cada regla. Los dos mandan sobre lo genérico de esta skill.
 
-**Principio: calidad antes que cantidad, y sin clickbait.** Mejor 3 shorts buenos que 12 flojos. Lo primero son las historias sueltas de ≤60 s; las partes solo cuando de verdad hacen falta. Lo que promete el título se tiene que ver.
+**Principio: calidad antes que cantidad, y clickbait real.** Mejor 3 shorts buenos que 12 flojos. Lo primero son las historias sueltas de ≤60 s; las partes solo cuando de verdad hacen falta. La intriga y la exageración valen (el Uber, el más visto, usa "…Y PASÓ ESTO"), pero lo que se insinúa tiene que pasar en el clip.
 
 ## 1. Elegir el momento
 - Ejecuta `python scripts/scout.py "<URL>"` (o `--pendientes`) → `creadores/<autor>/fuentes/<id>/momentos.md`, sin descargar el vídeo. Da como mucho 8 candidatos que superen el 40 % del mejor, cada uno con su **tipo** (`suelta` ≤60 s / `larga`), su **promesa** (el segundo que el título tiene que describir) y qué hacer si es larga. Señales:
@@ -26,15 +26,15 @@ Objetivo: que el espectador no deslice en el primer segundo y llegue al final, o
 
 ## 2. Checklist antes de renderizar
 1. **Se ve la cara del streamer en el primer fotograma** ([ref 15/15]). Nunca abras con un plano del editor sin cam, un menú o una pantalla negra. Si la historia empieza en uno, adelanta un plano con cam. El cold open es solo una prueba A/B.
-2. **Gancho de texto**: máximo 28 caracteres por línea y 2 líneas, en MAYÚSCULAS. Plantea la situación sin destripar el remate y tiene que cumplirse dentro del clip. Dura 3 s; en A/B, `--hook-secs 5`, porque las referencias lo dejan ≥4 s.
+2. **Gancho de texto**: máximo 28 caracteres por línea y 2 líneas, en MAYÚSCULAS. Plantea la situación sin destripar el remate y tiene que cumplirse dentro del clip. Dura 4,5 s (por defecto en el render; mediana de los virales de GTA VI). Si es un POV o una etiqueta, puede ir fijo todo el vídeo.
 3. **Voz en ≤1 s y situación planteada en ≤3 s** ([ref 12/15], [ref 11/15]). Lo ideal es empezar en la frase con la que el streamer anuncia algo ("me pasa algo…", "¿qué pasa si…?").
 4. **Nunca más de ~4 s sin algo nuevo en el contenido** (una frase o una acción). Quita el aire muerto con `--keep`, pero no cortes por cortar: las referencias apenas cortan (0,34 cortes/10 s) y manda la toma continua de la reacción.
 5. **Remate dentro y reacción completa**: termina ≤2–3 s después de que empiece la última frase citable ([ref 11/14]). No cortes ninguna palabra: comprueba los tiempos en el `.vtt` o el `.ass`.
 6. **Final**: si es una serie, en suspense con "SIGUE EN LA PARTE n". Si es suelto, en el clímax de la reacción o en bucle (el último plano enlaza con el primero).
-7. **Duración**: la que pida la historia, idealmente un solo short de ≤60 s. Cada parte ≤59 s (regla de Content ID de YouTube). Nunca dividir para alargar.
+7. **Duración, por red (9 dic)**: la normal para YouTube, de ≤45 s (mejor 10–35, nunca más de 60). Si la historia da para ello sin relleno, una versión `--larga` de 61–75 s para TikTok, Instagram y Facebook (TikTok solo paga vídeos de más de 1 min). Nunca dividir para alargar.
 8. **Subtítulos revisados** con `fix-subs`: nombres propios, jerga y tacos censurados.
 9. **Título y descripción** según §4.
-10. **Título honesto (sin clickbait)**: cada promesa del gancho o del título tiene que verse en pantalla. Anota el segundo exacto y pásalo con `--promesa SEG`. Exagerar el tono vale; prometer lo que no ocurre, no. Fuera los títulos vagos ("Esto le pasa a…") si el vídeo no lo muestra claro. Nunca inventes frases del streamer. El crédito (@ y enlace al original) va siempre.
+10. **Clickbait real**: intriga, exageración y misterio valen ("…Y PASÓ ESTO", "acaba fatal 💀"), pero lo que se insinúa tiene que pasar en el clip y estar a la altura. Anota el segundo en que se cumple y pásalo con `--promesa SEG`. Prohibido prometer lo que no ocurre, inventar frases del streamer o afirmar hechos falsos. El crédito (@ y enlace al original) va siempre.
 
 ## 3. Arquetipos de gancho (`--hook-type`)
 | Tipo | Fórmula | Ejemplo real del canal |

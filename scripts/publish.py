@@ -138,6 +138,22 @@ def author_of(p: Path) -> str:
     return p.parent.parent.name
 
 
+def video_for(p: Path, m: dict, platform: str, cfg: dict | None = None) -> Path:
+    """Vídeo que se sube a esa red. Si el short tiene versión larga (`video_larga`, 61–75 s), va a las redes de
+    `version_larga_en` (por defecto TikTok, Instagram y Facebook: TikTok solo paga vídeos de más de 1 min).
+    YouTube usa la normal (≤45–60 s): allí los de más de 1 min rinden menos y arriesgan Content ID."""
+    larga = m.get("video_larga")
+    redes = (cfg or load_config()).get("version_larga_en", ["tiktok", "instagram", "facebook"])
+    if larga and platform in redes and (p.parent / larga).exists():
+        return p.parent / larga
+    return p.parent / m["video"]
+
+
+def all_videos(p: Path, m: dict) -> list[Path]:
+    """Todos los archivos del short (normal y, si la hay, larga)."""
+    return [p.parent / m[k] for k in ("video", "video_larga") if m.get(k)]
+
+
 def caption(meta: dict, platform: str) -> tuple[str, str]:
     """(título, texto). El texto de la cola ya empieza por el título e incluye crédito, enlace y hashtags."""
     title = meta.get("title", "")
@@ -410,11 +426,12 @@ def cmd_approve(a) -> None:
         targets = [find(n) for n in a.names]
     else:
         sys.exit("[error] Indica los nombres o usa --todos [--autor X].")
-    for p, m in targets:
+    base = now_iso()
+    for i, (p, m) in enumerate(targets):
         if not (p.parent / m["video"]).exists():
             sys.exit(f"[error] Falta el vídeo {m['video']} en {gs.rel_path(p.parent)}")
         m["status"] = "approved"
-        m["approved_at"] = now_iso()
+        m["approved_at"] = f"{base}.{i:03d}"  # mismo segundo: el sufijo conserva el orden en que se aprobaron (run)
         m["attempts"] = 0
         if a.at:
             m["publish_at"] = a.at
@@ -434,15 +451,20 @@ def cmd_revisar(a) -> None:
         return
     cards = []
     for p, m in rows:
-        video = (p.parent / m["video"]).resolve().as_uri()
+        vids = [("YouTube" if m.get("video_larga") else "", (p.parent / m["video"]).resolve().as_uri())]
+        if m.get("video_larga") and (p.parent / m["video_larga"]).exists():
+            vids.append(("TikTok · Instagram (larga)", (p.parent / m["video_larga"]).resolve().as_uri()))
+        videos_html = "".join(f'<figure><video src="{u}" controls preload="metadata" playsinline></video>'
+                              + (f"<figcaption>{h.escape(lbl)} · <span class=\"dur\">…</span></figcaption>" if lbl else "")
+                              + "</figure>" for lbl, u in vids)
         serie = f"Serie «{m['series']}» · parte {m['part']}/{m.get('parts', '?')}" if m.get("series") else "Short suelto"
         if m.get("status") == "approved":
             serie += " · ✅ ya aprobado"
         cards.append(f"""
 <section class="card" data-name="{h.escape(p.stem)}" data-series="{h.escape(m.get('series') or '')}">
-  <video src="{video}" controls preload="metadata" playsinline></video>
+  <div class="vids">{videos_html}</div>
   <div class="info">
-    <p class="meta">{h.escape(author_of(p))} · {h.escape(serie)} · <span class="dur">…</span></p>
+    <p class="meta">{h.escape(author_of(p))} · {h.escape(serie)}{"" if m.get("video_larga") else ' · <span class="dur">…</span>'}</p>
     <h2>{h.escape(m.get('title', p.stem))}</h2>
     <pre>{h.escape(caption(m, 'instagram')[1])}</pre>
     <code>{h.escape(p.stem)}</code>
@@ -466,6 +488,7 @@ main{{max-width:980px;margin:0 auto;padding:20px 16px 200px}} h1{{font-size:22px
 .card{{display:flex;gap:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:14px 0}}
 .card.ok{{border-color:var(--ok)}} .card.no{{opacity:.5}}
 video{{width:240px;aspect-ratio:9/16;background:#000;border-radius:8px;flex:none}}
+.vids{{display:flex;gap:10px;flex:none}} figure{{margin:0}} figcaption{{color:var(--mute);font-size:12px;text-align:center;margin-top:4px}}
 .info{{flex:1;min-width:0}} .meta{{color:var(--mute);margin:0;font-size:13px}}
 pre{{white-space:pre-wrap;background:#0e0716;border:1px solid var(--line);border-radius:8px;padding:8px;font:13px/1.4 inherit;margin:0 0 8px}}
 code{{color:var(--mute);font-size:12px}} .pick{{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px}} .pick label{{cursor:pointer}}
@@ -474,7 +497,7 @@ footer div{{max-width:980px;margin:0 auto;display:flex;gap:10px;align-items:cent
 footer textarea{{flex:1;height:58px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px;font:13px monospace}}
 button{{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:10px 14px;font-weight:700;cursor:pointer}}
 button.copied{{background:var(--ok);color:#0e0716}}
-@media (max-width:640px){{.card{{flex-direction:column}} video{{width:100%}}}}
+@media (max-width:640px){{.card{{flex-direction:column}} .vids{{flex-direction:column}} video{{width:100%}}}}
 </style></head><body><main>
 <h1>Revisar {len(rows)} shorts</h1>
 <p class="lead">Mira cada uno, marca ✅ o ❌ y, al final, pulsa <b>Copiar</b> y pega el resultado en el chat con Claude.
@@ -495,7 +518,8 @@ function update() {{
 }}
 document.querySelectorAll("input").forEach(i => i.addEventListener("change", update));
 document.querySelectorAll("video").forEach(v => v.addEventListener("loadedmetadata", () => {{
-  v.closest(".card").querySelector(".dur").textContent = Math.round(v.duration) + " s";
+  const d = (v.closest("figure") || v.closest(".card")).querySelector(".dur") || v.closest(".card").querySelector(".dur");
+  if (d) d.textContent = Math.round(v.duration) + " s";
 }}));
 document.getElementById("copy").addEventListener("click", async e => {{
   try {{ await navigator.clipboard.writeText(out.value); }} catch (err) {{ out.select(); document.execCommand("copy"); }}
@@ -535,7 +559,7 @@ def _tiktok_candidates(rehacer_pack: str | None) -> list[tuple[Path, dict]]:
                 pack = (m.get("tiktok_studio") or {}).get("pack")
                 if (m.get("results", {}).get("tiktok") or {}).get("ok") or (pack and pack != rehacer_pack):
                     continue
-                if (p.parent / m["video"]).exists():
+                if video_for(p, m, "tiktok").exists():
                     out.append((p, m))
     # primero lo ya publicado en las otras redes, luego la cola en el mismo orden que run (aprobación, serie, parte)
     return sorted(out, key=lambda pm: (pm[1].get("status") != "published", pm[1].get("published_at") or "",
@@ -625,7 +649,8 @@ def cmd_carpeta(a) -> None:
     """Deja los aprobados de un autor en una carpeta para subirlos luego (fuera de OneDrive): vídeos numerados
     en el orden de subida, textos.txt y SUBIR.html (copiar descripción). Los .json apuntan a la nueva ruta,
     así que publish.py run los sigue encontrando."""
-    base = Path(os.path.expanduser(load_config().get("carpeta_subir", "~/Videos/Vice Reactions/para_subir")))
+    cfg = load_config()
+    base = Path(os.path.expanduser(cfg.get("carpeta_subir", "~/Videos/Vice Reactions/para_subir")))
     cands = [(p, m) for p, m in items("approved") if not a.autor or author_of(p) == gs.autor_key(a.autor)]
     if a.names:
         orden = {Path(n).stem: i for i, n in enumerate(a.names)}
@@ -638,12 +663,18 @@ def cmd_carpeta(a) -> None:
     carpeta.mkdir(parents=True, exist_ok=True)
     rows = []
     for i, (p, m) in enumerate(cands, 1):
-        video = p.parent / m["video"]
         nombre = f"{i:02d}_{p.stem}.mp4"
-        if video.exists() and video.resolve() != (carpeta / nombre).resolve():
-            shutil.move(str(video), carpeta / nombre)  # mover: sale de OneDrive y no ocupa el doble
-            m["video"] = str(carpeta / nombre)
-            save(p, m)
+        manual = video_for(p, m, "tiktok", cfg).resolve()  # la que se sube a mano (TikTok/Instagram): la larga si la hay
+        for key in ("video", "video_larga"):
+            if not m.get(key):
+                continue
+            v = (p.parent / m[key]).resolve()
+            dest = carpeta / nombre if v == manual else carpeta / "youtube_auto" / nombre  # la normal la sube run
+            dest.parent.mkdir(exist_ok=True)
+            if v.exists() and v != dest.resolve():
+                shutil.move(str(v), dest)  # mover: sale de OneDrive y no ocupa el doble
+                m[key] = str(dest)
+        save(p, m)
         serie = f" · {m['series']} parte {m['part']}/{m.get('parts')}" if m.get("series") else ""
         rows.append({"n": i, "cuando": m.get("title", p.stem), "archivo": nombre, "autor": author_of(p),
                      "serie": serie, "texto": caption(m, "tiktok")[1]})
@@ -719,7 +750,7 @@ def cmd_tiktok_semana(a) -> None:
 
     rows = list(previos)
     for i, ((p, m), t) in enumerate(zip(elegidos, slots), len(previos) + 1):
-        video = p.parent / m["video"]
+        video = video_for(p, m, "tiktok", cfg)  # la versión larga si la hay
         nombre = f"{i:02d}_{DIAS[t.weekday()]}{t.day:02d}_{t:%Hh%M}_{p.stem}.mp4"
         serie = f" · {m['series']} parte {m['part']}" if m.get("series") else ""
         row = {"n": i, "cuando": _etiqueta(t), "hora": t.isoformat(timespec="minutes"), "archivo": nombre,
@@ -821,21 +852,27 @@ def parts_done() -> dict[tuple[str, int], set[str]]:
     return out
 
 
-def _to_published(p: Path, m: dict, video: Path, cfg: dict | None = None) -> None:
+def _to_published(p: Path, m: dict, cfg: dict | None = None) -> None:
     """Salió en todas sus redes: el .json va a publicados/ y el vídeo se borra (borrar_tras_publicar, por
     defecto) o se mueve con él. Los enlaces y resultados quedan en el .json para aprender de las métricas."""
     m["status"] = "published"
     m["published_at"] = now_iso()
     dest = p.parent.parent / "publicados"
     dest.mkdir(exist_ok=True)
-    if (cfg or {}).get("borrar_tras_publicar", True):
-        if video.exists():
-            mb = video.stat().st_size / 1e6
-            video.unlink()
-            m["video_borrado"] = f"{now_iso()} ({mb:.0f} MB)"
-    elif video.exists():
-        shutil.move(str(video), dest / video.name)
-        m["video"] = video.name
+    borrados = []
+    for key in ("video", "video_larga"):
+        if not m.get(key):
+            continue
+        video = p.parent / m[key]
+        if (cfg or {}).get("borrar_tras_publicar", True):
+            if video.exists():
+                borrados.append(video.stat().st_size / 1e6)
+                video.unlink()
+        elif video.exists():
+            shutil.move(str(video), dest / video.name)
+            m[key] = video.name
+    if borrados:
+        m["video_borrado"] = f"{now_iso()} ({sum(borrados):.0f} MB)"
     save(p, m)
     shutil.move(str(p), dest / p.name)
     print(f"  [ok] {p.stem}: publicado en todo → {gs.rel_path(dest)}/"
@@ -856,13 +893,12 @@ def _run(a, cfg: dict) -> None:
         if done >= limit:
             break
         s, n = m.get("series"), m.get("part")
-        video = p.parent / m["video"]
         all_wanted = [pl for pl in m.get("platforms", PLATFORMS) if cfg["routes"].get(pl)]
         wanted = [pl for pl in all_wanted if not a.only or pl in a.only]
         results = m.setdefault("results", {})
         if all(results.get(pl, {}).get("ok") for pl in all_wanted):  # ya salió en todas (p. ej. se quitó una red)
             if not a.dry_run:
-                _to_published(p, m, video, cfg)
+                _to_published(p, m, cfg)
             continue
         todo = [pl for pl in wanted if not results.get(pl, {}).get("ok")]  # reintenta solo lo que falló
         sin_conectar |= {pl for pl in todo if not connected(pl, cfg)}
@@ -886,10 +922,16 @@ def _run(a, cfg: dict) -> None:
             if a.dry_run:
                 for pl in pls:
                     t, d = caption(m, pl)
-                    print(f"  [simulación] {pl} vía {backend}\n    título: {t}\n    texto: {d!r}")
+                    print(f"  [simulación] {pl} vía {backend} · vídeo: {video_for(p, m, pl, cfg).name}\n"
+                          f"    título: {t}\n    texto: {d!r}")
                 continue
-            calls = [(pls, lambda pls=pls: publish_upload_post(video, m, pls))] if backend == "upload-post" else \
-                [([pl], lambda pl=pl: BACKENDS[pl](video, m, cfg)) for pl in pls]
+            if backend == "upload-post":  # una llamada por vídeo (la versión larga va a unas redes y la normal a otras)
+                by_video: dict[Path, list[str]] = {}
+                for pl in pls:
+                    by_video.setdefault(video_for(p, m, pl, cfg), []).append(pl)
+                calls = [(tg, lambda v=v, tg=tg: publish_upload_post(v, m, tg)) for v, tg in by_video.items()]
+            else:
+                calls = [([pl], lambda pl=pl: BACKENDS[pl](video_for(p, m, pl, cfg), m, cfg)) for pl in pls]
             for targets, call in calls:
                 at = now_iso()
                 try:
@@ -925,7 +967,7 @@ def _run(a, cfg: dict) -> None:
             save(p, m)
         # solo pasa a publicados cuando han salido TODAS sus redes (con --only o redes sin conectar queda a medias)
         if all(results.get(pl, {}).get("ok") for pl in all_wanted):
-            _to_published(p, m, video, cfg)
+            _to_published(p, m, cfg)
     if sin_conectar:
         print(f"[info] Sin conectar (se publicarán cuando las conectes): {', '.join(sorted(sin_conectar))}")
     if not order:

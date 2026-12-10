@@ -26,5 +26,11 @@
     "dias": 7
   },
   "borrar_tras_publicar": true,
-  "carpeta_subir": "~/Videos/Vice Reactions/para_subir"
+  "carpeta_subir": "~/Videos/Vice Reactions/para_subir",
+  "version_larga_en": [
+    "tiktok",
+    "instagram",
+    "facebook"
+  ],
+  "_nota_versiones": "Si un short tiene versión larga (gta_shorts.py render --larga → video_larga, 61–75 s), se sube a las redes de version_larga_en (TikTok solo paga vídeos de más de 1 min). YouTube usa siempre la normal (≤45–60 s)."
 }

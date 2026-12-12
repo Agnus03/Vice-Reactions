@@ -17,6 +17,8 @@ Para procesarlos: `python scripts/scout.py --pendientes`, o pídemelo en una ses
 ## Westcol
 
 ## DaniRep
+- [x] https://www.youtube.com/watch?v=LKvtVN-WMxs → `creadores/danirep/fuentes/LKvtVN-WMxs/momentos.md` (supercoche policial, 31 min; cookies de Opera GX; serie de 3: dani_infernus_p1/p2/p3)
+- [x] https://www.youtube.com/watch?v=PccLOivo3eo → `creadores/danirep/fuentes/PccLOivo3eo/momentos.md` (Modo Historia #24, 47 min; cookies de Opera GX; short: dani_jason_aeropuerto; descartados el «grand theft auto» sin reacción y el gimnasio)
 
 ## DjMaRiiO
 - [x] https://www.youtube.com/watch?v=biUVW6Q0f2g → `creadores/djmariio/fuentes/biUVW6Q0f2g/momentos.md` (momentos elegidos por el usuario: 3:41:35, 4:11:00, 4:43:50, 7:20:19, 9:46:40, 9:51:40)

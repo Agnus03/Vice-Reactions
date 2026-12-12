@@ -57,13 +57,26 @@
     }
   },
   "danirep": {
-    "handle": "@DaniRep",
+    "handle": "@TheDaniRep",
     "canales": [
       "DaniRep",
-      "Dani Rep"
+      "Dani Rep",
+      "DaniRep | +6 Vídeos Diarios De GTA 5 Online!",
+      "TheDaniRep"
     ],
-    "facecam": null,
-    "gameplay": null
+    "facecam": {
+      "x": 50,
+      "y": 62,
+      "w": 455,
+      "h": 269
+    },
+    "gameplay": {
+      "x": 545,
+      "y": 0,
+      "w": 911,
+      "h": 1080
+    },
+    "_fuente": "vídeos editados de YouTube (GTA 6, 11 dic): cam grande arriba a la izquierda con marco navideño (x 10–540, y 10–380); el juego se recorta algo a la derecha del centro para no pillar el marco. Comprobado con un fotograma 1080p (sec_01495_01825 de LKvtVN-WMxs)."
   },
   "westcol": {
     "handle": "@westcol",

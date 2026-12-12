@@ -186,6 +186,13 @@ Detalle en `aprendizaje/metricas/`. Cada tanda nueva se apunta aquí y en `apren
 - **Voces del juego en inglés con subtítulo en español en pantalla** (Lucía, Jason, Cal, Kent Paul): ni el VTT ni Whisper las recogen; se ponen con `subs_add.py` leyendo el subtítulo del juego en la hoja de contactos a 1 s.
 - **Easter eggs con cinemática** (portal a Vice City): 15–17 s sin voz pero con espectáculo. Se dejan: es el remate visual.
 
+### DaniRep (vídeos editados, 11 dic 2026)
+- **Canal "DaniRep | +6 Vídeos Diarios…" (@TheDaniRep)**: el crédito va a @TheDaniRep. Cam grande arriba a la izquierda con marco; el juego se recorta algo a la derecha del centro (`streamers.json`).
+- **Sus vídeos de Modo Historia son casi todo cinemáticas** con poca reacción. Una cinemática sin reacción no es un clip, aunque sea el comentario más votado («LO DIJO: GRAND THEFT AUTO»): sin las 4 cosas del checklist (planteamiento, escalada, remate, reacción), no se hace.
+- **Lo suyo es la desesperación cómica** ("Dani a veces es desesperante verte, pero entretienes", 50 likes): misiones que se tuercen una y otra vez. De ahí salen series de 3 partes con un remate cada una (robo del Pegassi Infernus).
+- **Los comentarios discuten si Jason "tiene aura"**: un clip que toca ese debate genera comentarios (para el comentario fijado: "¿Jason tiene aura o no? 👇").
+- **YouTube pide "no eres un bot" tras varias descargas seguidas**: con el permiso del usuario y Opera cerrado, `--cookies-from-browser "opera:C:/Users/andre/AppData/Roaming/Opera Software/Opera GX Stable"` (scout y yt-dlp). Bajar todo en una sola tanda para que el usuario cierre Opera una vez.
+
 ---
 
 ## 4. Eficiencia (CPU y disco)

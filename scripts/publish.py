@@ -166,6 +166,13 @@ def caption(meta: dict, platform: str) -> tuple[str, str]:
             desc += "\n#Shorts"
     else:  # #shorts es de YouTube: en TikTok, Instagram y Facebook sobra
         desc = re.sub(r"[ \t]*#shorts\b", "", desc, flags=re.I)
+        if not override.get("description"):
+            # formato corto que usa el usuario en TikTok (10 dic): título + 1 frase + crédito + hashtags, en una línea
+            lines = [x.strip() for x in desc.split("\n") if x.strip() and not x.startswith("Vídeo completo")]
+            if len(lines) >= 3 and lines[1] != title and not lines[1].startswith("Créditos"):
+                m = re.match(r"(.+?[.!?])(\s|$)", lines[1])
+                lines[1] = m.group(1) if m else lines[1]
+            desc = " ".join(lines)
     return title[:100], desc[:2200]
 
 

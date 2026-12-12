@@ -290,6 +290,10 @@ def hook_lines(s: str, max_one_line: int = 28) -> list[str]:
     s = " ".join(s.split())
     if len(s) <= max_one_line or " " not in s:
         return [s]
+    # "PLANTEAMIENTO… Y REMATE": se parte tras los puntos suspensivos si las dos mitades caben (no "… Y" / "VIAJA…")
+    k = s.find("… ")
+    if k > 0 and k + 1 <= max_one_line and len(s) - k - 2 <= max_one_line:
+        return [s[:k + 1], s[k + 2:]]
     spaces = [i for i, c in enumerate(s) if c == " "]
     i = min(spaces, key=lambda i: abs(i - len(s) // 2))
     return [s[:i], s[i + 1:]]
@@ -318,25 +322,43 @@ def blur_branch(inp: str, out: str, info: dict, zoom: float, blur_en: str | None
 
 
 def detect_nocam(ff: str, src: Path, ss: float, dur: float, f: dict, fps: int,
-                 cache: Path | None = None, key: str = "") -> list[tuple[float, float]]:
+                 cache: Path | None = None, key: str = "", ref_src: Path | None = None,
+                 umbral: float | None = None) -> list[tuple[float, float]]:
     """Tramos (relativos al clip) en los que la facecam NO está en su sitio: planos del editor sin cam,
     cam ampliada, notificaciones a pantalla completa... Compara cada fotograma de la zona de la cam
-    con la mediana del clip (el fondo de la habitación del streamer es casi fijo)."""
+    con la mediana (el fondo de la habitación del streamer es casi fijo). Con ref_src, la mediana sale del
+    archivo de origen entero: en las recopilaciones editadas la cam ampliada puede ocupar medio clip y la
+    mediana del clip solo ya no es la cam en su sitio (Paconi Ediciones, 10 dic)."""
     import numpy as np  # type: ignore
     if key and (hit := cache_get(cache, key)) is not None:
         print("[info] Planos sin facecam: reutilizo el análisis guardado (cache.json).")
         return [tuple(x) for x in hit]
     fps = min(fps, 20)  # 50 ms de precisión basta para marcar planos; 3× menos fotogramas que analizar
-    vf = f"fps={fps},{crop_expr(f)},scale=32:20:flags=area,format=rgb24"
-    res = subprocess.run([ff, "-v", "error", *hw_in(ff, src), "-ss", f"{ss:.3f}", "-t", f"{dur:.3f}", "-i", str(src),
-                          "-vf", vf, "-f", "rawvideo", "-"], capture_output=True)
-    if res.returncode != 0 or not res.stdout:
+
+    def frames(path: Path, rate: float, a0: float | None = None, d0: float | None = None):
+        vf = f"fps={rate},{crop_expr(f)},scale=32:20:flags=area,format=rgb24"
+        win = ["-ss", f"{a0:.3f}", "-t", f"{d0:.3f}"] if a0 is not None else []
+        res = subprocess.run([ff, "-v", "error", *hw_in(ff, path), *win, "-i", str(path),
+                              "-vf", vf, "-f", "rawvideo", "-"], capture_output=True)
+        if res.returncode != 0 or not res.stdout:
+            return None
+        return np.frombuffer(res.stdout, np.uint8).reshape(-1, 20, 32, 3).astype(np.float32)
+
+    d = frames(src, fps, ss, dur)
+    if d is None:
         print("[aviso] No pude analizar la facecam; sigo sin detección.")
         return []
-    d = np.frombuffer(res.stdout, np.uint8).reshape(-1, 20, 32, 3).astype(np.float32)
-    err = np.abs(d - np.median(d, axis=0)).mean(axis=(1, 2, 3))
-    bad = err > max(25.0, 4 * float(np.median(err)))
-    if bad.mean() > 0.6:
+    ref, thr = np.median(d, axis=0), None
+    if ref_src is not None:
+        r = frames(ref_src, 4)
+        if r is not None and len(r) > len(d) // fps:  # el origen es más largo que el clip: mediana más fiable
+            ref = np.median(r, axis=0)
+            thr = max(25.0, 4 * float(np.median(np.abs(r - ref).mean(axis=(1, 2, 3)))))
+    err = np.abs(d - ref).mean(axis=(1, 2, 3))
+    if umbral:  # --cam-umbral: cam ampliada con colores parecidos a la normal (Paconi: 30)
+        thr = umbral
+    bad = err > (thr if thr is not None else max(25.0, 4 * float(np.median(err))))
+    if thr is None and bad.mean() > 0.6:  # con la referencia del origen entero, un clip casi todo sin cam es válido
         print("[aviso] La facecam casi nunca coincide con la calibración: revisa streamers.json. Sin detección.")
         return []
     # tramos de fotogramas consecutivos; se unen huecos cortos y se ignoran destellos
@@ -783,6 +805,7 @@ def cmd_render(a: argparse.Namespace) -> None:
     atexit.register(shutil.rmtree, tmp, True)  # también si el render falla (antes quedaba el keep.mkv)
     segs = [cold] + (keep or [(0.0, clip_dur)]) if cold else keep
     ana_key = hashlib.sha1(f"{src_key}|{ss0:.3f}|{clip_dur:.3f}|{segs}".encode()).hexdigest()[:16]
+    src_orig = src  # archivo de origen entero: referencia de la cam en su sitio (detect_nocam)
     if segs:
         src = build_keep(ff, src, ss, segs, tmp, a.nvenc)
         info = probe(src)
@@ -850,7 +873,8 @@ def cmd_render(a: argparse.Namespace) -> None:
         game_y0, game_h = TOP_H, BOT_H
         hook_y, sub_y = TOP_H + 60, TOP_H + 420
         nocam = detect_nocam(ff, src, ss, dur, f, out_fps, cache_file,
-                             f"nocam|{ana_key}|{f}") if a.auto_cam else []
+                             f"nocam2|{ana_key}|{f}|{a.cam_umbral}", ref_src=src_orig,
+                             umbral=a.cam_umbral) if a.auto_cam else []
         # --cam-tramo: en esos tramos la cam está en otro sitio (el streamer la movió); no son planos sin cam.
         alt = []
         for spec in a.cam_tramo:
@@ -865,6 +889,8 @@ def cmd_render(a: argparse.Namespace) -> None:
         if alt and nocam:
             cut = [r for _, rs in alt for r in rs]
             nocam = [(x0, x1) for x0, x1 in nocam if not any(min(x1, b1) - max(x0, a1) > 0 for a1, b1 in cut)]
+        # --completo: planos que la detección no ve (cam ampliada por el editor con colores parecidos a la normal)
+        nocam = sorted(nocam + to_final(parse_ranges(a.completo), lead, pieces))
         top = f"[a]{crop_expr(f)},{fill(W, TOP_H)}"
         if punch:
             # Punch-in: zoom por fotograma a la facecam (escala a 1080·z y recorta el centro a 1080x640).
@@ -1313,6 +1339,12 @@ def main() -> None:
     r.add_argument("--subs-file", help="usar un .ass ya corregido (creadores/<autor>/shorts/<name>.ass) en vez de transcribir")
     r.add_argument("--no-auto-cam", dest="auto_cam", action="store_false",
                    help="layout stack: no detectar planos sin facecam")
+    r.add_argument("--cam-umbral", type=float,
+                   help="layout stack: umbral fijo de la detección de planos sin cam (por defecto 4× la mediana, "
+                        "mín. 25). Bájalo (p. ej. 30) si el editor amplía la cam y no lo detecta")
+    r.add_argument("--completo", nargs="*", default=[],
+                   help="layout stack: tramos (línea final, como --censor) con el fotograma completo sobre fondo "
+                        "desenfocado, para planos del editor que la detección no ve (cam ampliada en recopilaciones)")
     r.add_argument("--interp", action="store_true", help="interpolar a 60 fps si la fuente es de 30")
     r.add_argument("--nvenc", action="store_true", help="(por defecto ya se usa la GPU si hay NVENC)")
     r.add_argument("--cpu", action="store_true", help="codificar con la CPU (libx264) aunque haya NVENC")

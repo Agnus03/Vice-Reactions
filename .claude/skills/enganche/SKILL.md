@@ -23,6 +23,7 @@ Objetivo: que el espectador no deslice en el primer segundo y llegue al final, o
 - El avance del editor (primeros ~45 s) repite escenas posteriores: úsalo solo como pista.
 - No te quedes solo con el top del scout. Los comentarios no ven todo: el clímax de "6 estrellas" no tenía ninguno. Lee también la transcripción.
 - Categorías del canal: `npc`, `glitch`, `radio`, `censurado` (+18), `misiones`, `primeras-impresiones`, `momentos`.
+- **Filtro TikTok (11 dic):** mira la columna **TikTok ⚠** del scout y el semáforo de `SKILLS_GTA6_SHORTS.md` §1 «Normas de TikTok». Rojo (no va a TikTok o se recorta lo que lo provoca): cuerpo o sexo como tema o como plano (tanga, culos, ropa interior, insinuación sexual) e insultos sexuales como frase clave. La violencia (tiros, caídas, accidentes, ejecuciones, sangre, sustos) es la esencia de GTA y se hace igual, cuidando el montaje: el primer segundo y el final son la reacción del streamer, no la sangre ni el susto.
 
 ## 2. Checklist antes de renderizar
 1. **Se ve la cara del streamer en el primer fotograma** ([ref 15/15]). Nunca abras con un plano del editor sin cam, un menú o una pantalla negra. Si la historia empieza en uno, adelanta un plano con cam. El cold open es solo una prueba A/B.
@@ -35,6 +36,7 @@ Objetivo: que el espectador no deslice en el primer segundo y llegue al final, o
 8. **Subtítulos revisados** con `fix-subs`: nombres propios, jerga y tacos censurados.
 9. **Título y descripción** según §4.
 10. **Clickbait real**: intriga, exageración y misterio valen ("…Y PASÓ ESTO", "acaba fatal 💀"), pero lo que se insinúa tiene que pasar en el clip y estar a la altura. Anota el segundo en que se cumple y pásalo con `--promesa SEG`. Prohibido prometer lo que no ocurre, inventar frases del streamer o afirmar hechos falsos. El crédito (@ y enlace al original) va siempre.
+11. **Texto apto para TikTok**: gancho, título y descripción cuentan el chiste, no la violencia ni el sexo. Sin "huevos", "teta", "zorra", "muerte segura" ni "psicópata" como reclamo (TikTok deduce la intención del texto). "Una camioneta NO FRENA 💀" sí.
 
 ## 3. Arquetipos de gancho (`--hook-type`)
 | Tipo | Fórmula | Ejemplo real del canal |

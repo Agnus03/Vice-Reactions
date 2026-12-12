@@ -86,6 +86,7 @@ Requisitos: `ffmpeg`/`ffprobe` y Python 3.10+ en el PATH. Opcional: `pip install
 | `--interp` | Interpola de 30 a 60 fps. Es lento y puede dar artefactos en escenas rápidas |
 | `--cpu` / `--cq 21` | Por defecto codifica con NVENC (GPU) a cq 21, con techo de 10 Mbps. `--cpu` usa libx264. `--nvenc` ya no hace falta (se acepta por compatibilidad) |
 | `--facecam arriba` / `--cam-tramo izquierda=6.4-11.4` | La cam cambia de sitio en algunos directos (DjMaRiiO: a la izquierda en juego, arriba en cinemáticas y en el club). Posiciones con nombre en `facecams` de `streamers.json`. `--cam-tramo` cambia la cam solo en esos tramos (línea final, como `--censor`) |
+| `--cam-umbral 30` / `--completo 8.6-21` | Recopilaciones editadas (Paconi): el editor amplía la cam y la detección de planos sin cam no lo ve. `--cam-umbral` baja el umbral (por defecto 4× la mediana, mín. 25); `--completo` fuerza el fotograma completo en esos tramos (línea final) |
 | `--imagen RUTA@INICIO-FIN@TEXTO` | Foto "editada" (pegatina redonda con borde blanco y rótulo amarillo) arriba a la derecha del gameplay cuando se nombra a alguien. La foto la da el usuario o se descarga con su permiso |
 | `--descripcion "…"` | Frase con lo que pasa y una cita del streamer; va en la descripción tras el título |
 | `--promesa SEG` | Segundo del short en el que se ve lo que promete el título. Se guarda en `shorts.jsonl` y avisa si cae fuera del clip |

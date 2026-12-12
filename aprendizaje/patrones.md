@@ -14,6 +14,8 @@ Cuando haya datos que la contradigan, la regla se corrige (no se borra) y se ano
 - [propio n=12, TikTok 6 dic] **Las historias sueltas rinden más que las partes**: uber (55 s) y excavadora (35 s), los 2 únicos sueltos, fueron los más vistos (~100). Muestra pequeña: confirmar con YouTube. Detalle en `aprendizaje/metricas/2026-12-06_tiktok.md`.
 - [propio n=1, TikTok 9 dic] **rubius_uber pasa de 8.000 vistas** (el 6 dic tenía ~100): NPC + situación cotidiana que se tuerce, el minuto con el comentario más votado (466 likes), 55 s sin cortes y gancho de intriga real. Detalle en `aprendizaje/metricas/2026-12-09_tiktok.md`.
 - [propio, 9 dic, 3 redes] **Cada red premia algo distinto:** TikTok, el NPC (Uber, >8 mil); YouTube, la física (excavadora, 56 de 88 vistas del canal); Instagram, reparto parejo con música (130–164 por reel). **Conversión casi nula:** 28 visitas al perfil y 0 comentarios con 12,2 mil vistas en TikTok. Detalle en `aprendizaje/metricas/2026-12-09_multired.md`.
+- [propio, TikTok 10 dic] **Las versiones largas de IlloJuan despegan en <1 día**: excavadora 14 mil (7,2 % me gusta), cadáver 12 mil, carrera 8,3 mil (8,9 %). Más de 1 min no penaliza en TikTok y cuenta para Creator Rewards. Detalle en `aprendizaje/metricas/2026-12-10_tiktok.md`.
+- [usuario 10 dic] **Descripción corta en TikTok**: título + una frase + `Créditos: @streamer` + los 6 hashtags, en una línea, sin enlace ni #shorts. Los hashtags son muy importantes: siempre `#GTA6 #GTAVI #GTA #gaming #viral #<streamer>`.
 - [usuario 9 dic] **Objetivo: monetizar; público LATAM.** Optimizar seguidores, comentarios y duración apta para los programas de pago, no solo picos de vistas.
 - [ref-gta6 9 dic] Estudio de 38 Shorts y 20 TikTok virales de GTA VI, más metadatos de 2.411 (`aprendizaje/referencias_gta6.md`):
   - **Familias que más se repiten:** Lucía y pareja (10/38 YT, 5/18 TT), realismo y física, NPC que se tuerce, vida real × juego, sustos con fauna. Radio, solo 2/38. Misiones e historia: 0.
@@ -32,6 +34,8 @@ Cuando haya datos que la contradigan, la regla se corrige (no se borra) y se ano
 - [hipótesis] El editor del streamer marca el clímax con zooms, rótulos ("ELIMINADA") y memes. Si hay uno cerca, el remate está ahí.
 - [propio, IlloJuan #9, 8 dic] En directos sin editar (6 h, sin heatmap), el scout solo encontró 2 de los 4 elegidos (inventor y cadáver). La carrera y la excavadora salieron de leer la transcripción entera. Descartados por remate débil o poca reacción: caimán (oscuro), gafas de Jason (chiste repetido), clon (habla poco), súplex del queso (casi todo NPC), Capri (1 min de diálogo antes de la acción).
 - [propio] Los comentarios con minuto corrigen hechos ("no era un cadáver, era un M7 noqueado"). Leerlos antes de escribir el título.
+- [propio, 9 dic] En los vídeos editados de Rubius (14 dic de antigüedad), el scout acierta los temas, pero el mejor momento lo da la imagen: el tigre de la furgoneta salía 6.º (comentario de 1 like). Con fauna, NPC que se tuerce y el influencer del tráiler, la elección coincide con las familias del estudio de virales.
+- [propio, 9 dic] Antes de cortar se busca si ya existe el Short (`ytsearch`): ninguno de los 5 elegidos estaba subido, aunque los vídeos tenían 8 y 14 días.
 
 ## Primer segundo y gancho
 - [usuario] Gancho en 2 líneas, MAYÚSCULAS, entre la cam y el gameplay.
@@ -94,4 +98,7 @@ Detalle completo en `aprendizaje/referencias.md`: 15 Shorts de 7 canales, 45 M d
 - 2026-12-09: el Uber pasa de 8.000 vistas en TikTok. El usuario cambia la regla: clickbait sí, pero real. Se lanza un estudio de clips virales de GTA 6 (TikTok y YouTube).
 - 2026-12-09 (tarde): estudio de clips virales de GTA VI (YouTube y TikTok). Gancho de 4,5 s por defecto, §8 ampliado (Lucía, realismo, fauna, rapidez, comentario fijado, originalidad) y duración por red pendiente de decisión.
 - 2026-12-09 (noche): dos versiones por short (`--larga`). Los 4 de IlloJuan quedan con la normal para YouTube (38–47 s) y la larga para TikTok (68–75 s).
+- 2026-12-09 (noche): 3 vídeos más (Rubius ×2, Vegetta). Salen 5 shorts, 4 de ellos con versión larga: tigre, rango psicópata, influencer del puente, bebé alien y cangrejo gigante. Primer short de Vegetta777 (cam calibrada).
+- 2026-12-10: los 4 de IlloJuan (largos) pasan de 8–14 mil en TikTok en <1 día; descripción corta para TikTok/IG/FB en publish.py.
+- 2026-12-10 (noche): recopilación "IlloJuan día 11" de Paconi Ediciones. Salen 4: helicóptero aplastado por una camioneta (21 s, sin larga), portal a Vice City, esqueleto de leviatán y ritual con Lucía (los 3 con larga). Easter eggs y sustos (§8). Nuevo: `--facecam paconi`, `--cam-umbral 30` y `--completo` para la cam ampliada por el editor, y ganchos partidos tras "…".
 - 2026-12-11: normas de TikTok leídas (2026H2). 4 vídeos fuera del Para Ti por cuerpo/sexo, violencia de ficción, antesala de accidente e insultos sexuales. Nuevo semáforo en SKILLS §1 y columna "TikTok ⚠" en `scout.py`. El ritual (pendiente de revisión) es rojo por el susto.

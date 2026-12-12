@@ -22,7 +22,7 @@
       "Rubius",
       "elrubius"
     ],
-    "_fuente": "vídeos editados de YouTube (Rubius Z): cam a la izquierda, a media altura",
+    "_fuente": "vídeos editados de YouTube (Rubius Z): cam a la izquierda, a media altura · 9 dic: en 'Rango PSICÓPATA' (8SWiS7zfB24) la cam va más arriba (--facecam arriba); en 'Secretos más turbios' (vQjNyUr0jiI), a altura media-alta (--facecam alta)",
     "facecam": {
       "x": 2,
       "y": 478,
@@ -34,6 +34,26 @@
       "y": 0,
       "w": 911,
       "h": 1080
+    },
+    "facecams": {
+      "media": {
+        "x": 2,
+        "y": 478,
+        "w": 436,
+        "h": 280
+      },
+      "arriba": {
+        "x": 0,
+        "y": 200,
+        "w": 420,
+        "h": 248
+      },
+      "alta": {
+        "x": 0,
+        "y": 332,
+        "w": 420,
+        "h": 250
+      }
     }
   },
   "danirep": {
@@ -116,7 +136,7 @@
       "w": 911,
       "h": 1080
     },
-    "_fuente": "directo de YouTube (GTA VI #1): cam cuadrada con marco rosa a la izquierda; en el juego a media altura, en los menús de PS5 y la pantalla de espera más arriba (--facecam menu). Se recorta la franja de la cara.",
+    "_fuente": "directo de YouTube (GTA VI #1): cam cuadrada con marco rosa a la izquierda; en el juego a media altura, en los menús de PS5 y la pantalla de espera más arriba (--facecam menu). Se recorta la franja de la cara. Recopilaciones de Paconi Ediciones (@paconiediciones, 10 dic): cam algo mayor en x 35–338, y 455–768 (--facecam paconi); el editor amplía la cam en algunos planos (los detecta la cam automática).",
     "facecams": {
       "juego": {
         "x": 44,
@@ -129,6 +149,12 @@
         "y": 338,
         "w": 294,
         "h": 174
+      },
+      "paconi": {
+        "x": 40,
+        "y": 510,
+        "w": 296,
+        "h": 175
       }
     }
   },
@@ -139,6 +165,18 @@
       "Vegetta777",
       "vegetta777"
     ],
-    "_fuente": "pendiente de calibrar (vídeo editado de YouTube, 9 dic 2026)"
+    "_fuente": "vídeos editados de YouTube (VEGETTA777, 9 dic 2026): cam pequeña abajo a la derecha",
+    "facecam": {
+      "x": 1414,
+      "y": 540,
+      "w": 422,
+      "h": 250
+    },
+    "gameplay": {
+      "x": 504,
+      "y": 0,
+      "w": 911,
+      "h": 1080
+    }
   }
 }

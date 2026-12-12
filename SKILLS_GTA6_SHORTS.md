@@ -117,6 +117,7 @@ Canal **Vice Reactions** (`@vice_reactions`) en YouTube, TikTok, Instagram y Fac
 | 9 dic 2026 | TikTok (cuenta) | 2–8 dic | 12,2 mil vistas (pico el 7 dic), **28 visitas al perfil, 0 comentarios**, 350 me gusta, 8 compartidos | Ven el vídeo, pero no van al perfil ni comentan: sin seguidores no se monetiza. Hay que trabajar la conversión |
 | 9 dic 2026 | Instagram | IlloJuan billar y 4 de DjMaRiiO, a mano el 8 dic | 130–164 vistas cada uno en 1 día; Anuel, 4 (¿música bloqueada?) | Reparto parejo; la música funciona |
 | 9 dic 2026 | YouTube | Canal, 28 días | 88 vistas, 0 suscriptores; top: excavadora (56) | YouTube apenas reparte. Ahí gana la física, no el Uber |
+| 10 dic 2026 | TikTok | Los 4 de IlloJuan, versión larga (68–75 s), el 9 dic por la noche | Excavadora 14 mil, cadáver 12 mil, carrera 8,3 mil en <1 día; me gusta 4–9 % | Las largas de >1 min funcionan en TikTok. Descripción corta (título + 1 frase + crédito + 6 hashtags) |
 
 Detalle en `aprendizaje/metricas/`. Cada tanda nueva se apunta aquí y en `aprendizaje/patrones.md` como `[propio n=…]`.
 
@@ -169,6 +170,21 @@ Detalle en `aprendizaje/metricas/`. Cada tanda nueva se apunta aquí y en `apren
 - **Diálogos de NPC que se solapan con la voz del streamer:** con `subs_add.py` y después bajarlos a `\pos(540,1250)\fs58`. Los subtítulos del juego quedan en los ~400 px de abajo, tapados por la interfaz de TikTok y Shorts.
 - **Whisper "small" alucina sobre voces en inglés** ("¡Aquí! ¡Aquí!" durante 15 s). Ahí manda el VTT, y Whisper solo completa las palabras que le faltan al VTT ("oportunidades", "rozarte").
 - **La radio del coche** sale como `[música]` en el VTT minutos antes. Si el clip va en coche y la radio estaba puesta, el tramo continuo tiene que caber en ≤60 s.
+
+### Vídeos editados de YouTube (Rubius y Vegetta, 9 dic 2026)
+- **La cam cambia de sitio de un vídeo a otro del mismo canal.** Rubius: en "Rango PSICÓPATA" arriba, en "Secretos turbios" a media altura. Se guarda cada posición con nombre en `facecams` (`--facecam arriba`, `--facecam alta`) y se calibra con un fotograma 1080p con rejilla (`drawgrid`) antes de renderizar.
+- **El editor mete memes, rótulos y zooms a la cam.** El render los detecta y los pone a pantalla completa sobre fondo desenfocado, pero hay que comprobar que **el primer fotograma no sea uno de ellos** (el mono de 30:35 en el tigre).
+- **Comprobar el audio de cada tramo descargado** (`ffprobe -show_entries stream=codec_type,duration`). Bajando 3 a la vez, uno salió con el audio cortado (43 s de 74). Arreglo sin volver a descargar: el audio de la previa a 360p es la misma pista ("ba") y empieza en el mismo segundo exacto (`-ss` = inicio del tramo − inicio de la previa).
+- **En vídeos con música de fondo del editor, el RMS no marca las pausas.** Se cortan en los tiempos de palabra del VTT (−0,25 s / +0,3 s) y se revisa el `.ass`.
+- **El VTT a veces transcribe la voz en inglés de los NPC** ("WHAT ARE YOU DOING UP THERE?"). Se borra del karaoke y se pone como línea de NPC con el subtítulo en español del juego.
+- **Vegetta comenta poco y abre el modo foto** en medio del remate. Sus momentos valen por lo visual (cangrejo gigante), sobre todo para YouTube; en vídeos así basta con la versión normal.
+
+### Recopilaciones de terceros (Paconi Ediciones, IlloJuan día 11, 10 dic 2026)
+- **El canal no es del streamer**: `scout.py` lo manda a `_otros`. Se repite con `--streamer illojuan` (y se copian `info.json` y los `.vtt` para no volver a pedir los comentarios). El crédito sigue siendo del streamer (@IlloJuan); "Vídeo completo" enlaza a la recopilación.
+- **Pocos comentarios (33)**: el scout puntúa casi solo con la transcripción. Se lee entera y se buscan los tipos de §8 (easter eggs, sustos, NPC que la lía). En una recopilación los momentos ya vienen filtrados: cada 1–3 min hay uno.
+- **Cam distinta a la del directo** (`--facecam paconi`) y el editor la amplía a menudo con colores casi iguales: la detección normal (4× la mediana) no lo ve. `--cam-umbral 30` lo detecta y `--completo A-B` fuerza a mano un tramo. La referencia de "cam en su sitio" sale ahora del archivo del tramo entero, no solo del clip.
+- **Voces del juego en inglés con subtítulo en español en pantalla** (Lucía, Jason, Cal, Kent Paul): ni el VTT ni Whisper las recogen; se ponen con `subs_add.py` leyendo el subtítulo del juego en la hoja de contactos a 1 s.
+- **Easter eggs con cinemática** (portal a Vice City): 15–17 s sin voz pero con espectáculo. Se dejan: es el remate visual.
 
 ---
 

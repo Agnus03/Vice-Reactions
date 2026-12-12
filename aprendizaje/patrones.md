@@ -80,6 +80,11 @@ Cuando haya datos que la contradigan, la regla se corrige (no se borra) y se ano
 ## Referencias
 Detalle completo en `aprendizaje/referencias.md`: 15 Shorts de 7 canales, 45 M de vistas, medidos el 24 nov 2026. 8 de los 15 son de Rubius y su entorno, y solo 2 de GTA. Los clips de GTA VI en español todavía no tienen un canal que domine.
 
+## TikTok: fuera del Para Ti
+- [usuario 11 dic] 4 vídeos subidos a TikTok sin recomendación ("no apto para el Para Ti"): yate (turistas en tanga + "zorra"/"putita"), influencer del puente (antesala de una caída mortal), inventor (disparar a un hombre en calzoncillos, "en los huevos") y Mandy (bikini + insinuación sexual). Cada uno choca con un apartado "FYF ineligible" de las normas 2026H2 (detalle y semáforo en `SKILLS_GTA6_SHORTS.md` §1). → Filtro TikTok al elegir el clip; `scout.py` marca la columna "TikTok ⚠".
+- [propio] Los que sí se recomendaron (Uber, tigre, excavadora, carrera, cadáver) no tienen cuerpo, sexo, susto ni violencia en primer plano: el riesgo está en el tema del clip, no en el canal.
+- [usuario 11 dic] "Caídas, accidentes y disparos son la esencia de GTA 6": se siguen haciendo. Solo se evita lo gráfico (sangre, ejecución a quemarropa), el suspense de "va a morir" sin chiste, los sustos con grito y el cuerpo o sexo. Tiros, choques y caídas con cachondeo = verde. Después, sobre las ejecuciones a quemarropa o con sangre y los sustos con grito: "déjalos, esa es la esencia de GTA" → se hacen y van a todas las redes (amarillo: cuidar el montaje y el texto). Solo el cuerpo o sexo y los insultos sexuales quedan en rojo para TikTok.
+
 ## Historial
 - 2026-11-24: creado con lo aprendido en los 9 shorts de ElRubius ("Conseguí 6 Estrellas en GTA 6") y la primera pasada del scout.
 - 2026-11-25: añadidas las reglas `[ref]` del estudio de referencias. Corrige "acción > cara" (gana la cara) y deja como A/B el gancho de ≥4 s, las preguntas, el cold open, la barra y las partes.
@@ -89,3 +94,4 @@ Detalle completo en `aprendizaje/referencias.md`: 15 Shorts de 7 canales, 45 M d
 - 2026-12-09: el Uber pasa de 8.000 vistas en TikTok. El usuario cambia la regla: clickbait sí, pero real. Se lanza un estudio de clips virales de GTA 6 (TikTok y YouTube).
 - 2026-12-09 (tarde): estudio de clips virales de GTA VI (YouTube y TikTok). Gancho de 4,5 s por defecto, §8 ampliado (Lucía, realismo, fauna, rapidez, comentario fijado, originalidad) y duración por red pendiente de decisión.
 - 2026-12-09 (noche): dos versiones por short (`--larga`). Los 4 de IlloJuan quedan con la normal para YouTube (38–47 s) y la larga para TikTok (68–75 s).
+- 2026-12-11: normas de TikTok leídas (2026H2). 4 vídeos fuera del Para Ti por cuerpo/sexo, violencia de ficción, antesala de accidente e insultos sexuales. Nuevo semáforo en SKILLS §1 y columna "TikTok ⚠" en `scout.py`. El ritual (pendiente de revisión) es rojo por el susto.

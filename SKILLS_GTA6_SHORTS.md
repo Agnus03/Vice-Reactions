@@ -40,6 +40,34 @@ Canal **Vice Reactions** (`@vice_reactions`) en YouTube, TikTok, Instagram y Fac
 - **Prueba:** antes de renderizar, anota el segundo en el que se cumple la intriga y pásalo con `--promesa SEG`. Se guarda en `aprendizaje/shorts.jsonl` y el render avisa si cae fuera del clip. El scout da la "promesa" de cada candidato (su pico).
 - El crédito va siempre: el @ en el vídeo y "Vídeo completo: URL" en la descripción.
 
+### Normas de TikTok: que el clip pueda salir en el Para Ti (usuario, 11 dic 2026)
+**Por qué:** 4 vídeos subidos a TikTok no se recomendaron nada ("no apto para el feed Para Ti"): `rubius_psicopata_yate`, `rubius_influencer_puente`, `il_inventor_rodilla` y `dj_mandy_fregadero`. No se borran ni penalizan la cuenta, pero solo los ven los seguidores. Fuente: Normas de la Comunidad de TikTok (versión 2026H2, en vigor desde el 24 sep 2026) y sus apartados "FYF INELIGIBLE": tiktok.com/community-guidelines/en/ (Sensitive and Mature Themes, Safety and Civility, Mental and Behavioral Health, Integrity and Authenticity, Regulated Goods).
+
+**Lo que deja un vídeo fuera del Para Ti aunque sea ficción.** GTA 6 es fotorrealista y la moderación automática no distingue bien juego de realidad.
+| Tema | Qué dice la norma (FYF ineligible) | Ejemplo nuestro |
+|---|---|---|
+| Cuerpo y sexo | Exposición corporal significativa (bikini tipo tanga, ropa interior), "encuadre sexualizado" (la cámara se centra en culo, pechos o entrepierna), actos o insinuaciones sexuales. En ficción, en algunas regiones. Lenguaje sexual explícito | Turistas en tanga en el yate, con planos de culo; Mandy en bikini con "niños, iros, que sé cómo acaba esto"; inventor en calzoncillos |
+| Violencia gráfica de ficción | "Fictional graphic incidents, violence, or injury": disparar a alguien indefenso, ejecuciones, sangre, cadáveres en primer plano | Disparar a un hombre en calzoncillos con las manos en alto |
+| Antesala de un accidente | "The build-up to a serious injury or accident, even if the injury itself isn't shown": el suspense de alguien a punto de morir. No es el choque o la caída en sí (el caos cómico se recomienda sin problema) | El influencer colgando "a cinco centímetros de una muerte segura" hasta que se cae |
+| Sustos | "Content that may shock users due to visual and/or audio effects (e.g. jump scare)" | El grito y Lucía poseída del ritual (`il_ritual_lucia`) |
+| Insultos y lenguaje hostil | Lenguaje hostil y soez dirigido a una persona ("zorra", "putita"), y comentarios sobre partes del cuerpo | "¿Quién ha sido la zorra…?", "¡ve a que tu madre te dé teta, p*tita!" |
+| Actividades peligrosas | Retos o acrobacias de no profesionales con riesgo de daño (en ficción, si parece que lo promueve) | El influencer haciendo el reto por una foto |
+| Armas y drogas | Mostrar o promocionar armas de fuego y drogas (la ficción se permite si no da acceso real) | Riesgo bajo, salvo que el arma o la droga sean el tema del clip |
+| Contenido no original | "Reused or unoriginal content without creative edits", "clips that show someone else's watermark or logo" | Lo cubre nuestro montaje (cam + juego, gancho, subtítulos). Nunca dejar la marca de agua de otro editor ni la interfaz de TikTok LIVE |
+
+**La violencia es la esencia de GTA y se sigue haciendo toda** (usuario, 11 dic: "es divertido, es la esencia del GTA 6… déjalos"): tiros, caídas, accidentes, ejecuciones a quemarropa, sangre y sustos con grito. Se eligen igual y van a todas las redes. Riesgo asumido: TikTok puede dejar alguno fuera del Para Ti (la norma nombra la violencia gráfica de ficción, la antesala de un accidente y los jumpscares). El montaje lo reduce.
+
+**Semáforo al elegir el clip** (`scout.py` marca la columna **TikTok ⚠** con las palabras del tramo; es un aviso para cuidar el montaje, no un veto):
+- 🟢 **Verde:** caídas, choques y atropellos con cachondeo (el helicóptero aplastado, el Uber que "acaba fatal"), tiroteos y persecuciones, explosiones, NPC que la lía, realismo y física, fauna, easter eggs, radio, glitches, Lucía y la pareja sin insinuación. El Uber (>8.000 vistas) y los IlloJuan del 9 dic (8–14 mil) son verdes.
+- 🟡 **Amarillo, se hace pero cuidando el montaje:** ejecuciones a quemarropa, sangre, sustos con grito, alguien a punto de morir, drogas nombradas, tacos (ya van censurados). Para que TikTok lo recomiende:
+  - el primer segundo es la cara o la situación, no la sangre ni el susto;
+  - que la cámara no se quede en el herido o el cuerpo: se pasa enseguida a la reacción del streamer;
+  - el clip acaba en la reacción (la risa, el "¿qué es este juego?"), no en el cadáver;
+  - el texto cuenta el chiste, no la violencia ("una camioneta NO FRENA 💀" sí; "disparar en los huevos", "muerte segura" o "psicópata" como reclamo, no).
+- 🔴 **Rojo, solo YouTube o recortar lo que lo provoca:** cuerpo o sexo como tema o como plano (tanga, culos, ropa interior, insinuación sexual) e insultos sexuales como frase clave ("zorra", "p*tita"). Es lo único que no es esencia de GTA y lo que más corta el alcance.
+- **Texto:** sin palabras sexuales en gancho, título y descripción ("huevos", "teta", "zorra"). TikTok usa el texto para deducir la intención.
+- **Si ya está subido y sale "no apto para Para Ti":** en TikTok, Estado de la cuenta → el vídeo → **Apelar**, diciendo que es ficción de un videojuego. Si lo rechazan, se deja (no se resube igual).
+
 ### Continuidad primero (IlloJuan, 8 dic 2026: el usuario descartó los 2 shorts por "muchos cortes, no hay continuidad")
 - **Por defecto, un solo tramo continuo, sin cortes dentro**, como hace gta6-clipper: empieza en la frase que plantea la historia y acaba justo después del remate, las dos veces en una pausa real del audio (mirar el RMS cada 100 ms y no solo el VTT). Margen: unos −0,25 s antes de la primera palabra y +0,3 s después de la última.
 - `--keep` solo para quitar **un** bloque muerto claro (más de 5 s sin nada) o una interrupción ajena a la historia. Nunca 7–8 tramos para quedarse con "las mejores frases": el resultado se nota a saltos.

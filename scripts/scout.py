@@ -287,6 +287,35 @@ def category(text: str, ctexts: list[str], tags: list[str]) -> tuple[str, dict]:
     return (best if hits[best] > 0 else "momentos"), hits
 
 
+# Normas de TikTok (Community Guidelines 2026H2, en vigor desde el 24 sep 2026): lo que deja un vídeo FUERA del
+# Para Ti ("FYF ineligible") aunque sea ficción de un videojuego. 11 dic: el usuario ve que rubius_psicopata_yate,
+# rubius_influencer_puente, il_inventor_rodilla y dj_mandy_fregadero no se recomiendan nada. Es una alerta para
+# revisar el clip, no un veto: las reglas y el semáforo están en SKILLS_GTA6_SHORTS.md §1 «Normas de TikTok».
+TIKTOK_RIESGOS = {
+    "sexual/cuerpo": ["teta", "pechos", "culo", "culazo", "nalga", "tanga", "bikini", "bragas", "sujetador",
+                      "lenceria", "calzoncillo", "en pelotas", "desnud", "porno", "sexo", "sexy", "follar", "polla",
+                      "pene", "huevos", "cachond", "striptease", "stripper"],
+    "insulto sexual": ["zorra", "putita", "guarra"],
+    # tiros, caídas, choques y atropellos con cachondeo NO avisan: son la esencia de GTA (usuario, 11 dic)
+    "violencia gráfica": ["sangre", "cadaver", "decapit", "tortura", "ejecut", "descuartiz", "quemar el cuerpo",
+                          "sacrificio", "degoll"],
+    "susto": ["[grito]", "susto", "me cago de miedo", "jumpscare", "que miedo"],
+    "suspense de muerte": ["muerte segura", "colgando", "precipicio", "se va a caer"],
+    "drogas": ["coca", "droga", "porro", "marihuana", "setitas"],
+}
+
+
+def tiktok_riesgo(text: str) -> list[str]:
+    """Temas del tramo que TikTok saca del Para Ti (sexual, cuerpo, violencia gráfica, sustos, caídas, drogas…)."""
+    t = " " + norm(text) + " "
+    out = []
+    for k, ws in TIKTOK_RIESGOS.items():
+        hit = sorted({w for w in ws if re.search(r"(?<![a-z0-9])" + re.escape(norm(w)), t)})
+        if hit:
+            out.append(f"{k} ({', '.join(hit[:3])})")
+    return out
+
+
 # ---------------------------------------------------------------- afinado con media descargada
 def media_signals(spec: str, streamer: str | None) -> dict[str, list[float]]:
     path, _, off = spec.partition("@")
@@ -514,6 +543,7 @@ def scout_one(url: str, a: argparse.Namespace, hint: str | None = None) -> tuple
             "bursts": w["bursts"], "top_likes": cs[0]["likes"] if cs else 0,
             "comments": [{"likes": x["likes"], "kind": x["kind"], "text": x["text"][:220]} for x in cs[:3]],
             "transcript": window_text(words, w["a"], w["b"])[:240],
+            "tiktok": tiktok_riesgo(window_text(words, s, e) + " " + " ".join(x["text"] for x in cs[:3])),
         })
 
     meta = {"id": vid, "url": url, "author": author, "title": info.get("title"), "channel": info.get("channel"),
@@ -531,16 +561,19 @@ def scout_one(url: str, a: argparse.Namespace, hint: str | None = None) -> tuple
          "+ 0,6·Sw (tacos) + 0,5·Z (ritmo) + 2·Ed (planos del editor) + 0,8·Lp (picos de volumen).", "",
          f"Solo momentos con ≥{(a.min_score if a.min_score is not None else 0.4):.0%} de la fuerza del mejor (calidad antes que cantidad). "
          "**suelta** = cabe entera en ≤60 s (lo que mejor funciona); **larga** = ver la sugerencia: partes solo si hay "
-         "varios remates propios. **Promesa** = el segundo que el título tiene que describir (clickbait real: lo que se insinúa pasa).", "",
-         "| # | Arco sugerido | Dur. | Tipo | Punt. | Categoría | Promesa | Señales | Por qué |",
-         "|---|---|---|---|---|---|---|---|---|"]
+         "varios remates propios. **Promesa** = el segundo que el título tiene que describir (clickbait real: lo que se insinúa pasa). "
+         "**TikTok ⚠** = el tramo toca temas que TikTok saca del Para Ti aunque sea un juego (sexual, cuerpo, violencia "
+         "gráfica, sustos, caídas, drogas): mirar el semáforo de SKILLS_GTA6_SHORTS.md §1 antes de elegirlo.", "",
+         "| # | Arco sugerido | Dur. | Tipo | Punt. | Categoría | Promesa | Señales | TikTok | Por qué |",
+         "|---|---|---|---|---|---|---|---|---|---|"]
     for c in cands:
         sg = c["signals"]
         sig = " ".join(f"{k}{v}" for k, v in sg.items() if v)
         why = (f"💬 {c['top_likes']} likes" if c["top_likes"] else "") + \
               (f" · repite «{', '.join(c['bursts'][:2])}»" if c["bursts"] else "")
+        tt = ("⚠ " + "; ".join(c["tiktok"])) if c["tiktok"] else "—"
         L.append(f"| {c['rank']} | {mmss(c['start'])}–{mmss(c['end'])} | {c['dur']:.0f}s | {c['tipo']} | {c['score']} | "
-                 f"{c['category']} | {mmss(c['promesa'])} | {sig} | {why.strip(' ·')} |")
+                 f"{c['category']} | {mmss(c['promesa'])} | {sig} | {tt} | {why.strip(' ·')} |")
     L += ["", "## Detalle", ""]
     for c in cands:
         L.append(f"**{c['rank']}. {mmss(c['start'])}–{mmss(c['end'])}** · {c['category']} · {c['sugerencia']} · "
@@ -549,6 +582,9 @@ def scout_one(url: str, a: argparse.Namespace, hint: str | None = None) -> tuple
             L.append(f"- 💬 ({x['likes']} likes, {x['kind']}) {x['text'][:160]}")
         if c["transcript"]:
             L.append(f"- 🎙️ «{c['transcript'][:200]}»")
+        if c["tiktok"]:
+            L.append(f"- ⚠️ TikTok (Para Ti): {'; '.join(c['tiktok'])} → cuidar el montaje (semáforo); si es cuerpo o sexo, solo YouTube "
+                     "o recortar lo que lo provoca")
         L.append("")
     # un tramo por candidato elegido (±8 s), fusionando los que se solapan: nada de bajar de más
     top = merge_ranges([(c["start"], c["end"]) for c in cands], 8, dur)
@@ -565,7 +601,8 @@ def scout_one(url: str, a: argparse.Namespace, hint: str | None = None) -> tuple
     print(f"[ok] {out / 'momentos.md'}  ({len(cands)} candidatos)")
     for c in cands[:10]:
         print(f"  {c['rank']:>2}. {mmss(c['start'])}–{mmss(c['end'])}  {c['tipo']:<6} {c['score']:>6}  {c['category']:<20} "
-              f"{('💬' + str(c['top_likes'])) if c['top_likes'] else ''}")
+              f"{('💬' + str(c['top_likes'])) if c['top_likes'] else ''}"
+              f"{('  ⚠TikTok: ' + ', '.join(x.split(' (')[0] for x in c['tiktok'])) if c['tiktok'] else ''}")
     return author, out
 
 

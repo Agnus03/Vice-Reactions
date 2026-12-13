@@ -128,6 +128,11 @@ Detalle en `aprendizaje/metricas/`. Cada tanda nueva se apunta aquí y en `apren
 2. **Explorar sin descargar el vídeo:** `python scripts/scout.py --pendientes` → `creadores/<autor>/fuentes/<id>/momentos.md`.
    - Lee los subtítulos automáticos, los comentarios con minuto y el heatmap de YouTube.
    - Guarda los metadatos y comentarios en `info.json`, así que repetir no vuelve a pedirlos (`--refrescar` lo fuerza).
+   - **Los comentarios con minuto crecen con los días:** en el directo de IlloJuan `CVw3rkHNZ2M` había 24 el 8 dic y 72 el 12 dic. Si un vídeo se analizó recién subido, merece un `--refrescar` días después.
+   - **Chat del directo (12 dic):** si el vídeo fue un directo en YouTube (DjMaRiiO, Vegetta), lee también el chat repetido y puntúa los picos de asombro, risas y mensajes (señal `Ch`). Al final de `momentos.md` sale **"Picos del chat que no están arriba"**: momentos que casi nadie citó en los comentarios, con lo que escribía la gente. Mirar 20–30 s antes del pico.
+     - Tarda ≈1,5 min por hora de directo y se guarda en `chat.json` (solo cuentas y frases, sin nombres). `--sin-chat` lo salta.
+     - Los vídeos subidos (IlloJuan, DaniRep, Rubius editado, recopilaciones) no tienen chat: ahí siguen mandando comentarios, heatmap y transcripción.
+     - Son miles de peticiones: de uno en uno, y si YouTube pide "no eres un bot", parar y seguir otro día.
 3. **Elegir:** primero las `suelta`, cada una con su promesa. Pasa la checklist de `enganche`.
 4. **Descargar solo los tramos elegidos:** el comando está al final de `momentos.md` (un tramo por candidato, ±8 s, fusionando los que se solapan). Nunca el VOD entero.
 5. **Renderizar:**

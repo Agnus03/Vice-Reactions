@@ -4,6 +4,7 @@
 Señales (por ventanas de 15 s):
   · comentarios top: menciones de minuto ponderadas por likes, y citas que coinciden con la transcripción
   · heatmap "lo más visto" de YouTube (si el vídeo lo tiene)
+  · chat del directo que YouTube guarda (si el vídeo fue un directo en YouTube): picos de mensajes, risas y asombro
   · transcripción automática: palabras de reacción, [risas], repeticiones ("corre corre corre"),
     tacos (***), ritmo de habla; frases de planteamiento ("¿qué pasa si…?") para el inicio del arco
   · opcional, con secciones ya descargadas (--media): picos de volumen y planos del editor (zoom a la cara,
@@ -28,7 +29,9 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import unicodedata
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -104,7 +107,7 @@ def video_id(url: str) -> str:
 
 # ---------------------------------------------------------------- datos de YouTube
 INFO_KEYS = ("id", "title", "channel", "channel_id", "uploader", "uploader_id", "duration", "view_count",
-             "heatmap", "comments", "chapters")
+             "heatmap", "comments", "chapters", "live_status")
 
 
 def cached_info(vid: str) -> tuple[dict | None, Path | None]:
@@ -134,6 +137,112 @@ def fetch_vtt(url: str, out: Path, lang: str) -> Path | None:
     subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
     hits = sorted(out.glob("subs*.vtt"))
     return hits[0] if hits else None
+
+
+# Chat del directo. Los mensajes llegan unos segundos después de lo que comentan: CHAT_LAG lo compensa.
+CHAT_STEP, CHAT_LAG = 5.0, 10.0
+CHAT_LAUGH = re.compile(r"(j[aeiou]){2,}|\bx+d+\b|jsjs|\blol\b|\blmao\b|\bkek|[😂🤣💀]")
+CHAT_HYPE = re.compile(r"\b(que\b.{0,12}(locura|fuerte|guapo|miedo|susto)|no+ puede ser|madre mia|dios+|ostia|hostia|"
+                       r"no+o+|wo+w+|wtf|omg|eh+|brutal|temazo|increible)|[😱🔥🤯😳]|[?¿!¡]{3,}")
+
+
+def fetch_chat(url: str, out: Path, live_status: str | None, dur: float) -> dict | None:
+    """Chat repetido de un directo de YouTube, resumido en chat.json (cuentas cada 5 s y mensajes más repetidos, sin
+    nombres de usuario). El original pesa cientos de MB: se lee en una carpeta temporal y se borra. None si no hay."""
+    dest = out / "chat.json"
+    if dest.exists():
+        return json.loads(dest.read_text(encoding="utf-8")) or None
+    if live_status == "not_live" or "youtu" not in url:  # subido como vídeo: no hay chat
+        return None
+    print("[info] Buscando el chat del directo (si lo hay, ≈1,5 min por hora de vídeo; --sin-chat para saltarlo)…")
+    with tempfile.TemporaryDirectory(prefix="scout_chat_") as tmp:
+        cmd = [tool("yt-dlp"), *YTDLP_EXTRA, "--no-warnings", "-q", "--skip-download", "--write-subs", "--sub-langs",
+               "live_chat", "-o", str(Path(tmp) / "c.%(ext)s"), url]
+        res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        files = sorted(Path(tmp).glob("c.live_chat.json*"))
+        if not files:
+            if res.returncode == 0:  # sin chat guardado: se anota para no volver a pedirlo
+                dest.write_text("{}", encoding="utf-8")
+            else:
+                print(f"[aviso] No pude leer el chat: {res.stderr.strip()[-200:]}")
+            return None
+        chat = summarize_chat(files[0], dur)
+    if res.returncode != 0:  # se cortó a medias: sirve lo leído, pero no se guarda para poder reintentarlo
+        print(f"[aviso] El chat se cortó en {mmss(chat['end'])}; uso lo que hay.")
+    else:
+        dest.write_text(json.dumps(chat, ensure_ascii=False), encoding="utf-8")
+    return chat if chat["messages"] else None
+
+
+def summarize_chat(path: Path, dur: float = 0) -> dict:
+    """Con dur, se ignora lo escrito tras acabar el directo (el chat puede seguir abierto horas)."""
+    msgs = []
+    with path.open(encoding="utf-8") as fh:
+        for ln in fh:
+            try:
+                a = json.loads(ln)["replayChatItemAction"]
+            except (ValueError, KeyError):  # última línea a medias u otro tipo de evento
+                continue
+            t = int(a.get("videoOffsetTimeMsec") or 0) / 1000
+            for x in a.get("actions", []):
+                r = x.get("addChatItemAction", {}).get("item", {}).get("liveChatTextMessageRenderer")
+                if r and 0 < t <= (dur or t):
+                    s = "".join(q.get("text") or (q.get("emoji", {}).get("shortcuts") or [""])[0]
+                                for q in r.get("message", {}).get("runs", []))
+                    msgs.append((t, r.get("authorExternalChannelId"), norm(s).strip()))
+    # Spam: el mismo texto durante todo el directo ("participo", "código", "tacón o me voy"…). Las risas no cuentan.
+    def key(s: str) -> str:
+        return re.sub(r"(.)\1+", r"\1", s)
+    freq = Counter(key(s) for _, _, s in msgs)
+    spam = {s for s, n in freq.items() if n > max(50, 0.004 * len(msgs)) and not CHAT_LAUGH.search(s)}
+    end = max((m[0] for m in msgs), default=0.0)
+    n = int(end // CHAT_STEP) + 1
+    tot, laugh, hype = [0] * n, [0] * n, [0] * n
+    seen, texts = set(), {}
+    for t, user, s in msgs:
+        i = int(t // CHAT_STEP)
+        if not s or s.startswith("!") or key(s) in spam or (user, i // 3) in seen:  # cada usuario, 1 vez cada 15 s
+            continue
+        seen.add((user, i // 3))
+        tot[i] += 1
+        laugh[i] += bool(CHAT_LAUGH.search(s))
+        hype[i] += bool(CHAT_HYPE.search(s))
+        texts.setdefault(i // 3, Counter())[s[:60]] += 1
+    return {"step": CHAT_STEP, "messages": len(msgs), "end": end, "total": tot, "laugh": laugh, "hype": hype,
+            "spam": sorted(spam), "top": {str(k): [s for s, _ in c.most_common(4)] for k, c in texts.items()}}
+
+
+def chat_signal(chat: dict) -> list[tuple[float, float]]:
+    """[(segundo, 0–1)]: cuánto se dispara el chat respecto a lo normal en esos 15 min, ya corregido el retraso."""
+    import numpy as np  # type: ignore
+
+    def z(x: list[int]):
+        w = np.convolve(np.array(x, float), np.ones(3), "same")
+        med = np.array([np.median(w[max(0, i - 90):i + 91]) for i in range(len(w))])
+        return (w - med) / np.sqrt(np.maximum(med, 1) + 1)
+    s = np.maximum(0, z(chat["hype"]) + 0.5 * z(chat["total"]) + 0.5 * z(chat["laugh"]))
+    top = float(np.percentile(s, 99.8)) if len(s) else 0.0
+    if top <= 0:
+        return []
+    return [(i * chat["step"] - CHAT_LAG, min(1.0, float(v) / top)) for i, v in enumerate(s)]
+
+
+def chat_top(chat: dict, t: float) -> list[str]:
+    """Lo que más se escribió en el chat justo después del segundo t."""
+    k = int((t + CHAT_LAG) // (3 * chat["step"]))
+    return chat["top"].get(str(k), [])
+
+
+def chat_peaks(sig: list[tuple[float, float]], cands: list[dict], top: int = 8) -> list[tuple[float, float]]:
+    """Picos fuertes del chat que no están entre los candidatos: momentos que nadie citó en los comentarios."""
+    out: list[tuple[float, float]] = []
+    for t, v in sorted(sig, key=lambda x: -x[1]):
+        if v < 0.4 or len(out) >= top:
+            break
+        if t >= INTRO_SECS and all(abs(t - q) > 60 for q, _ in out) \
+                and not any(c["start"] - 20 <= t <= c["end"] + 20 for c in cands):
+            out.append((t, v))
+    return out
 
 
 def vtt_tags(vtt: Path) -> list[tuple[float, str]]:
@@ -196,7 +305,7 @@ def window_text(words: list, a: float, b: float) -> str:
 
 
 def score_windows(dur: float, words: list, tags: list, csig: list, heat: list,
-                  extra: dict[str, list[float]]) -> list[dict]:
+                  extra: dict[str, list[float]], chat: list[tuple[float, float]] | None = None) -> list[dict]:
     starts = [i * STEP for i in range(int(max(0.0, dur - WIN) // STEP) + 1)]
     counts = [sum(1 for s, _, _ in words if a <= s < a + WIN) for a in starts]
     nz = [c for c in counts if c]
@@ -215,6 +324,10 @@ def score_windows(dur: float, words: list, tags: list, csig: list, heat: list,
                 i += n
                 continue
         i += 1
+    chat_at: dict[int, float] = {}  # máximo del chat por bloque de STEP segundos
+    for t, v in chat or []:
+        if t >= 0:
+            chat_at[int(t // STEP)] = max(v, chat_at.get(int(t // STEP), 0.0))
     out = []
     for a, cnt in zip(starts, counts):
         b = a + WIN
@@ -228,12 +341,13 @@ def score_windows(dur: float, words: list, tags: list, csig: list, heat: list,
         h = max([v for (s, e, v) in heat if s < b and e > a] or [0.0])
         ed = sum(1 for t in extra.get("editor", []) if a <= t < b)
         lp = sum(1 for t in extra.get("loud", []) if a <= t < b)
-        score = 3.0 * c + 6.0 * h + 1.0 * r + 1.5 * laughs + 1.2 * rep + 0.6 * sw + 0.5 * max(0.0, z) \
+        ch = max(chat_at.get(int(a // STEP) + k, 0.0) for k in range(int(WIN // STEP)))
+        score = 3.0 * c + 6.0 * h + 8.0 * ch + 1.0 * r + 1.5 * laughs + 1.2 * rep + 0.6 * sw + 0.5 * max(0.0, z) \
             + 2.0 * min(ed, 2) + 0.8 * min(lp, 3)
         if a < INTRO_SECS:  # el avance del editor repite escenas que salen después
             score *= 0.5
         out.append({"a": a, "b": b, "score": round(score, 2), "C": round(c, 2), "H": round(h, 2), "R": r,
-                    "L": laughs, "Rep": rep, "Sw": sw, "Z": round(z, 2), "Ed": ed, "Lp": lp,
+                    "L": laughs, "Rep": rep, "Sw": sw, "Z": round(z, 2), "Ed": ed, "Lp": lp, "Ch": round(ch, 2),
                     "bursts": [w for t, w, n in bursts if a <= t < b]})
     return out
 
@@ -373,6 +487,7 @@ def main() -> None:
     ap.add_argument("--refrescar", action="store_true", help="volver a pedir metadatos y comentarios a YouTube")
     ap.add_argument("--cookies-from-browser", help="p. ej. \"opera:C:/Users/<tú>/AppData/Roaming/Opera Software/Opera GX Stable\" "
                                                   "para vídeos con restricción de edad (solo con permiso del usuario)")
+    ap.add_argument("--sin-chat", action="store_true", help="no leer el chat del directo (tarda ≈1,5 min por hora)")
     ap.add_argument("--comments", type=int, default=600, help="comentarios top a analizar")
     ap.add_argument("--lang", default="es")
     ap.add_argument("--out", help="carpeta de salida (por defecto creadores/<autor>/fuentes/<id>)")
@@ -481,8 +596,12 @@ def scout_one(url: str, a: argparse.Namespace, hint: str | None = None) -> tuple
     for spec in a.media:
         for k, v in media_signals(spec, author).items():
             extra[k] += v
+    chat = None if a.sin_chat else fetch_chat(url, out, info.get("live_status"), dur)
+    if chat:
+        print(f"[info] Chat: {chat['messages']:,} mensajes hasta {mmss(chat['end'])}")
 
-    wins = score_windows(dur, words, tags, csig, heat, extra)
+    sig_chat = chat_signal(chat) if chat else []
+    wins = score_windows(dur, words, tags, csig, heat, extra, sig_chat)
     best = max((w["score"] for w in wins), default=0)
     # Calidad antes que cantidad: solo momentos con al menos un % de la fuerza del mejor (por defecto 40 %).
     thr = best * (a.min_score if a.min_score is not None else 0.4)
@@ -539,7 +658,9 @@ def scout_one(url: str, a: argparse.Namespace, hint: str | None = None) -> tuple
             "peak": [w["a"], w["b"]], "score": w["score"], "category": cat, "category_hits": hits,
             "start_reason": why, "parts": parts, "tipo": tipo, "sugerencia": sugerencia,
             "promesa": round(promesa, 1),
-            "signals": {k: w[k] for k in ("C", "H", "R", "L", "Rep", "Sw", "Z", "Ed", "Lp")},
+            "signals": {k: w[k] for k in ("C", "H", "Ch", "R", "L", "Rep", "Sw", "Z", "Ed", "Lp")},
+            "chat": chat_top(chat, max(((t, v) for t, v in sig_chat if w["a"] <= t < w["b"]), key=lambda x: x[1],
+                                       default=(w["a"], 0))[0]) if chat and w["Ch"] >= 0.3 else [],
             "bursts": w["bursts"], "top_likes": cs[0]["likes"] if cs else 0,
             "comments": [{"likes": x["likes"], "kind": x["kind"], "text": x["text"][:220]} for x in cs[:3]],
             "transcript": window_text(words, w["a"], w["b"])[:240],
@@ -549,6 +670,7 @@ def scout_one(url: str, a: argparse.Namespace, hint: str | None = None) -> tuple
     meta = {"id": vid, "url": url, "author": author, "title": info.get("title"), "channel": info.get("channel"),
             "uploader_id": info.get("uploader_id"), "duration": dur, "views": info.get("view_count"),
             "comments_analyzed": len(comments), "heatmap": bool(heat), "has_transcript": bool(words),
+            "chat_messages": chat["messages"] if chat else 0,
             "media": a.media}
     (out / "momentos.json").write_text(json.dumps({"meta": meta, "candidates": cands}, ensure_ascii=False, indent=2),
                                        encoding="utf-8")
@@ -556,8 +678,9 @@ def scout_one(url: str, a: argparse.Namespace, hint: str | None = None) -> tuple
     L = [f"# Momentos virales — {meta['title']}", "",
          f"{meta['channel']} ({meta['uploader_id']}) · {mmss(dur)} · {meta['views'] or 0:,} vistas · "
          f"{len(comments)} comentarios analizados · heatmap: {'sí' if heat else 'no'} · "
+         f"chat: {format(chat['messages'], ',') + ' mensajes' if chat else 'no'} · "
          f"transcripción: {'sí' if words else 'no'}", "",
-         "Puntuación = 3·C (comentarios) + 6·H (heatmap) + R (reacciones) + 1,5·L (risas) + 1,2·Rep (repeticiones) "
+         "Puntuación = 3·C (comentarios) + 6·H (heatmap) + 8·Ch (chat del directo, 0–1) + R (reacciones) + 1,5·L (risas) + 1,2·Rep (repeticiones) "
          "+ 0,6·Sw (tacos) + 0,5·Z (ritmo) + 2·Ed (planos del editor) + 0,8·Lp (picos de volumen).", "",
          f"Solo momentos con ≥{(a.min_score if a.min_score is not None else 0.4):.0%} de la fuerza del mejor (calidad antes que cantidad). "
          "**suelta** = cabe entera en ≤60 s (lo que mejor funciona); **larga** = ver la sugerencia: partes solo si hay "
@@ -580,11 +703,22 @@ def scout_one(url: str, a: argparse.Namespace, hint: str | None = None) -> tuple
                  f"promesa en {mmss(c['promesa'])} · inicio: {c['start_reason']}")
         for x in c["comments"]:
             L.append(f"- 💬 ({x['likes']} likes, {x['kind']}) {x['text'][:160]}")
+        if c["chat"]:
+            L.append(f"- 📢 chat: {' | '.join(x[:60] for x in c['chat'])}")
         if c["transcript"]:
             L.append(f"- 🎙️ «{c['transcript'][:200]}»")
         if c["tiktok"]:
             L.append(f"- ⚠️ TikTok (Para Ti): {'; '.join(c['tiktok'])} → cuidar el montaje (semáforo); si es cuerpo o sexo, solo YouTube "
                      "o recortar lo que lo provoca")
+        L.append("")
+    extra_peaks = chat_peaks(sig_chat, cands)
+    if extra_peaks:
+        L += ["## Picos del chat que no están arriba", "",
+              "El chat se disparó, pero casi nadie citó el minuto en los comentarios: suelen ser clips que aún no ha "
+              "subido nadie. Mira 20–30 s antes del pico para ver qué los provocó.", ""]
+        for t, v in extra_peaks:
+            L.append(f"- **{mmss(t)}** ({v:.0%} del pico máximo) · 📢 {' | '.join(chat_top(chat, t))} · "
+                     f"🎙️ «{window_text(words, t - 20, t + 5)[:200]}»")
         L.append("")
     # un tramo por candidato elegido (±8 s), fusionando los que se solapan: nada de bajar de más
     top = merge_ranges([(c["start"], c["end"]) for c in cands], 8, dur)
@@ -603,6 +737,8 @@ def scout_one(url: str, a: argparse.Namespace, hint: str | None = None) -> tuple
         print(f"  {c['rank']:>2}. {mmss(c['start'])}–{mmss(c['end'])}  {c['tipo']:<6} {c['score']:>6}  {c['category']:<20} "
               f"{('💬' + str(c['top_likes'])) if c['top_likes'] else ''}"
               f"{('  ⚠TikTok: ' + ', '.join(x.split(' (')[0] for x in c['tiktok'])) if c['tiktok'] else ''}")
+    for t, v in extra_peaks:
+        print(f"   + {mmss(t)}  pico del chat {v:.0%}: {' | '.join(chat_top(chat, t)[:3])}")
     return author, out
 
 

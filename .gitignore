@@ -28,6 +28,8 @@ creadores/**
 !creadores/*/fuentes/*/
 !creadores/*/fuentes/*/receta.sh
 aprendizaje/referencias_media/
+# páginas de estudio con portadas de vídeos de otros dentro (el repositorio es público)
+aprendizaje/*.html
 
 # Python / sistema
 __pycache__/

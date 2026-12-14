@@ -158,6 +158,20 @@ def probe(src: Path) -> dict:
             "duration": float(data.get("format", {}).get("duration", 0) or 0)}
 
 
+def check_audio(src: Path, hasta: float) -> None:
+    """Para si el audio del tramo se acaba antes de lo que usa el short: yt-dlp a veces baja secciones con el audio
+    cortado y el final salía mudo (tigre de Rubius, 9 dic; dani_infernus_p3_larga, 11 dic)."""
+    res = run([need("ffprobe"), "-v", "error", "-select_streams", "a:0", "-show_entries", "stream=duration",
+               "-of", "csv=p=0", str(src)], capture=True)
+    try:
+        fin = float(res.stdout.strip().split()[0])
+    except (ValueError, IndexError):
+        return  # sin pista de audio o sin duración declarada: no se puede comprobar aquí
+    if fin < hasta - 0.3:
+        sys.exit(f"[error] El audio de {src.name} acaba en {fin:.1f} s y el short llega hasta {hasta:.1f} s: el final "
+                 "saldría mudo. Vuelve a bajar el tramo o toma el audio de la previa (SKILLS_GTA6_SHORTS.md §3).")
+
+
 def section_start(src: Path, nominal: float) -> float:
     """Segundo del vídeo original en el que empieza DE VERDAD una sección descargada.
     yt-dlp --download-sections corta en el fotograma clave anterior: con AV1/VP9 la sección empieza varios
@@ -805,6 +819,7 @@ def cmd_render(a: argparse.Namespace) -> None:
     atexit.register(shutil.rmtree, tmp, True)  # también si el render falla (antes quedaba el keep.mkv)
     segs = [cold] + (keep or [(0.0, clip_dur)]) if cold else keep
     ana_key = hashlib.sha1(f"{src_key}|{ss0:.3f}|{clip_dur:.3f}|{segs}".encode()).hexdigest()[:16]
+    check_audio(src, ss0 + (max(b for _, b in segs) if segs else clip_dur))
     src_orig = src  # archivo de origen entero: referencia de la cam en su sitio (detect_nocam)
     if segs:
         src = build_keep(ff, src, ss, segs, tmp, a.nvenc)

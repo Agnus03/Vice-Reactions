@@ -53,7 +53,9 @@ DEFAULT_CONFIG = {
     # TikTok va a null: no aprueba apps de uso privado, así que se programa a mano en TikTok Studio
     # con el pack semanal (publish.py tiktok-semana). "tiktok" = borradores por API; "upload-post" = de pago.
     "routes": {"youtube": "youtube", "tiktok": None, "instagram": "instagram", "facebook": "facebook"},
-    "youtube": {"privacy": "public", "category_id": "20", "made_for_kids": False},
+    # horas (locales): cada subida ocupa la siguiente hora libre y YouTube la publica solo (publishAt), con el PC
+    # apagado o no. Sin "horas", o con run --ya, salen en el momento.
+    "youtube": {"privacy": "public", "category_id": "20", "made_for_kids": False, "horas": ["12:00", "19:00"]},
     # inbox: el vídeo llega como borrador a la app de TikTok y se publica desde el móvil (sirve sin auditoría).
     # direct: publica directamente; sin auditoría de TikTok solo deja SELF_ONLY (privado).
     "tiktok": {"mode": "inbox", "privacy_level": "PUBLIC_TO_EVERYONE"},
@@ -184,8 +186,13 @@ def http_json(r) -> dict:
 
 
 # ---------------------------------------------------------------- YouTube
+class PermisoCaducado(RuntimeError):
+    """El permiso de YouTube ya no vale: no es culpa del short, así que no cuenta como intento fallido."""
+
+
 def yt_service(interactive: bool = False):
     try:
+        from google.auth.exceptions import RefreshError
         from google.auth.transport.requests import Request
         from google.oauth2.credentials import Credentials
         from google_auth_oauthlib.flow import InstalledAppFlow
@@ -200,8 +207,15 @@ def yt_service(interactive: bool = False):
         if set(YT_SCOPES) <= granted:
             creds = Credentials.from_authorized_user_file(str(token), YT_SCOPES)
     if creds and creds.expired and creds.refresh_token:
-        creds.refresh(Request())
-        token.write_text(creds.to_json(), encoding="utf-8")
+        try:
+            creds.refresh(Request())
+            token.write_text(creds.to_json(), encoding="utf-8")
+        except RefreshError:  # caducado (app de Google en "Prueba": 7 días) o retirado: hay que autorizar de nuevo
+            creds = None
+            if not interactive:
+                raise PermisoCaducado(
+                    "el permiso de YouTube ha caducado: ejecuta  python scripts/auth.py youtube  (si pasa cada 7 días, "
+                    "la app sigue en 'Prueba': publícala en Google Cloud, ver secrets/LEEME.md)") from None
     if not creds or not creds.valid:
         if not interactive:
             raise RuntimeError("YouTube no está conectado: ejecuta  python scripts/auth.py youtube")
@@ -235,6 +249,10 @@ def publish_youtube(video: Path, meta: dict, cfg: dict) -> dict:
     if body["status"]["privacyStatus"] == "public" and res["privacy"] != "public":
         res["aviso"] = ("Google lo dejó en privado (app sin auditar). Pásalo a público en YouTube Studio "
                         "hasta que aprueben la auditoría de la API.")
+    if meta.get("publish_at"):
+        res["publish_at"] = meta["publish_at"]
+        if not resp.get("status", {}).get("publishAt"):
+            res["aviso"] = "YouTube no ha confirmado la hora programada: compruébala en YouTube Studio."
     return res
 
 
@@ -585,6 +603,35 @@ def _slots(desde: dt.date, dias: int, horas: list[str]) -> list[dt.datetime]:
     return out
 
 
+def huecos_youtube(cfg: dict):
+    """Horas libres para YouTube (hora local), de la más próxima en adelante: como mucho len(horas) Shorts al día,
+    contando los que ya salieron ese día y los que están programados."""
+    horas = cfg["youtube"].get("horas") or []
+    usadas: set[dt.datetime] = set()
+    por_dia: dict[dt.date, int] = {}
+    for sub in ("cola", "publicados"):
+        for d in gs.all_dirs(sub):
+            for q in d.glob("*.json"):
+                r = json.loads(q.read_text(encoding="utf-8")).get("results", {}).get("youtube") or {}
+                if not r.get("ok"):
+                    continue
+                resp = r.get("response") if isinstance(r.get("response"), dict) else {}
+                if resp.get("publish_at"):
+                    t = dt.datetime.fromisoformat(resp["publish_at"].replace("Z", "+00:00"))
+                    t = t.astimezone().replace(tzinfo=None)
+                    usadas.add(t)
+                else:
+                    t = dt.datetime.fromisoformat(r["at"])
+                por_dia[t.date()] = por_dia.get(t.date(), 0) + 1
+    dia = dt.date.today()
+    while horas:
+        for t in _slots(dia, 1, horas):
+            if t not in usadas and por_dia.get(dia, 0) < len(horas):
+                por_dia[dia] = por_dia.get(dia, 0) + 1
+                yield t
+        dia += dt.timedelta(days=1)
+
+
 def _etiqueta(t: dt.datetime) -> str:
     return f"{DIAS[t.weekday()]} {t.day} {MESES[t.month - 1]} · {t:%H:%M}"
 
@@ -895,6 +942,7 @@ def _run(a, cfg: dict) -> None:
     limit = a.limit or cfg.get("max_per_run") or 1
     done = 0
     sin_conectar: set[str] = set()
+    huecos = huecos_youtube(cfg) if not a.ya else iter(())
     cuota: set[str] = set()  # redes con la cuota del día agotada: no se vuelven a intentar en esta ejecución
     for p, m in order:
         if done >= limit:
@@ -922,6 +970,13 @@ def _run(a, cfg: dict) -> None:
         print(f"\n== {author_of(p)}/{p.stem}: {', '.join(pending)}")
         done += 1
 
+        # YouTube: la siguiente hora libre, salvo --ya o que ya tenga hora propia (approve --at)
+        m_yt, sale = m, None
+        if cfg["routes"].get("youtube") == "youtube" and "youtube" in pending and not a.ya and not m.get("publish_at"):
+            sale = next(huecos, None)
+            if sale:
+                m_yt = {**m, "publish_at": sale.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+
         groups: dict[str, list[str]] = {}
         for pl in pending:
             groups.setdefault(cfg["routes"][pl], []).append(pl)
@@ -930,7 +985,8 @@ def _run(a, cfg: dict) -> None:
                 for pl in pls:
                     t, d = caption(m, pl)
                     print(f"  [simulación] {pl} vía {backend} · vídeo: {video_for(p, m, pl, cfg).name}\n"
-                          f"    título: {t}\n    texto: {d!r}")
+                          f"    título: {t}\n    texto: {d!r}"
+                          + (f"\n    sale: {_etiqueta(sale)}" if sale and pl == "youtube" else ""))
                 continue
             if backend == "upload-post":  # una llamada por vídeo (la versión larga va a unas redes y la normal a otras)
                 by_video: dict[Path, list[str]] = {}
@@ -938,7 +994,8 @@ def _run(a, cfg: dict) -> None:
                     by_video.setdefault(video_for(p, m, pl, cfg), []).append(pl)
                 calls = [(tg, lambda v=v, tg=tg: publish_upload_post(v, m, tg)) for v, tg in by_video.items()]
             else:
-                calls = [([pl], lambda pl=pl: BACKENDS[pl](video_for(p, m, pl, cfg), m, cfg)) for pl in pls]
+                calls = [([pl], lambda pl=pl: BACKENDS[pl](video_for(p, m, pl, cfg),
+                                                             m_yt if pl == "youtube" else m, cfg)) for pl in pls]
             for targets, call in calls:
                 at = now_iso()
                 try:
@@ -949,13 +1006,17 @@ def _run(a, cfg: dict) -> None:
                         results[pl] = {"ok": True, "at": at, "backend": backend, "response": res}
                         if s:
                             done_parts.setdefault((s, n), set()).add(pl)
-                    print(f"  [ok] {', '.join(targets)}: {res.get('url', '') if isinstance(res, dict) else ''}")
+                    print(f"  [ok] {', '.join(targets)}: {res.get('url', '') if isinstance(res, dict) else ''}"
+                          + (f" · sale: {_etiqueta(sale)}" if sale and "youtube" in targets else ""))
                     if isinstance(res, dict) and res.get("aviso"):
                         print(f"  [aviso] {res['aviso']}")
                 except Exception as e:  # noqa: BLE001
                     for pl in targets:
                         results[pl] = {"ok": False, "at": at, "backend": backend, "error": str(e)[:400]}
-                    if is_quota_error(e):
+                    if isinstance(e, PermisoCaducado):
+                        cuota.update(targets)  # no se reintenta en esta ejecución ni gasta intentos
+                        print(f"  [permiso] {', '.join(targets)}: {e}")
+                    elif is_quota_error(e):
                         cuota.update(targets)
                         print(f"  [cuota] {', '.join(targets)}: cuota diaria agotada; sigue cuando se reinicie "
                               "(YouTube: 00:00 hora del Pacífico = 03:00 en Colombia). No cuenta como fallo.")
@@ -1010,6 +1071,7 @@ def main() -> None:
     s.add_argument("--dry-run", action="store_true", help="no sube nada, muestra lo que haría")
     s.add_argument("--limit", type=int, help="máximo de shorts en esta ejecución")
     s.add_argument("--only", nargs="*", choices=PLATFORMS)
+    s.add_argument("--ya", action="store_true", help="YouTube: publicar en el momento, sin repartir por horas")
     s.add_argument("--log", action="store_true", help="añadir la salida a logs/publicar.log")
     s.add_argument("--autor", help="solo los aprobados de este autor")
     s.set_defaults(func=cmd_run)

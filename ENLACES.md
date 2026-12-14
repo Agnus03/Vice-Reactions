@@ -17,6 +17,7 @@ Para procesarlos: `python scripts/scout.py --pendientes`, o pídemelo en una ses
 ## Westcol
 
 ## DaniRep
+- [x] https://www.youtube.com/watch?v=8U-aPYvcvEI → `creadores/danirep/fuentes/8U-aPYvcvEI/momentos.md` (primer atraco millonario, 44 min, 1 M de vistas; shorts: dani_borracho_lambo, dani_no_explota, dani_joyeria_policia, dani_gracias_nos_vemos)
 - [x] https://www.youtube.com/watch?v=LKvtVN-WMxs → `creadores/danirep/fuentes/LKvtVN-WMxs/momentos.md` (supercoche policial, 31 min; cookies de Opera GX; serie de 3: dani_infernus_p1/p2/p3)
 - [x] https://www.youtube.com/watch?v=PccLOivo3eo → `creadores/danirep/fuentes/PccLOivo3eo/momentos.md` (Modo Historia #24, 47 min; cookies de Opera GX; short: dani_jason_aeropuerto; descartados el «grand theft auto» sin reacción y el gimnasio)
 

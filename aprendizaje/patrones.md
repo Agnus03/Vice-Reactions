@@ -89,6 +89,16 @@ Detalle completo en `aprendizaje/referencias.md`: 15 Shorts de 7 canales, 45 M d
 - [propio] Los que sí se recomendaron (Uber, tigre, excavadora, carrera, cadáver) no tienen cuerpo, sexo, susto ni violencia en primer plano: el riesgo está en el tema del clip, no en el canal.
 - [usuario 11 dic] "Caídas, accidentes y disparos son la esencia de GTA 6": se siguen haciendo. Solo se evita lo gráfico (sangre, ejecución a quemarropa), el suspense de "va a morir" sin chiste, los sustos con grito y el cuerpo o sexo. Tiros, choques y caídas con cachondeo = verde. Después, sobre las ejecuciones a quemarropa o con sangre y los sustos con grito: "déjalos, esa es la esencia de GTA" → se hacen y van a todas las redes (amarillo: cuidar el montaje y el texto). Solo el cuerpo o sexo y los insultos sexuales quedan en rojo para TikTok.
 
+## Canales de clips (estudio del 13 dic, `aprendizaje/referencias_canales.md`)
+- [ref 886 vídeos] Los **compartidos** son lo que más separa a los que despegan (×2,6); los comentarios no (×1,0). Pregunta al elegir: ¿se lo mandarías a un amigo?
+- [ref] **Opinión sobre un tema caliente de GTA**: ×47 frente a jugar en el canal de Auron, y 321 mil de mediana en Twitchparida. [hipótesis] Probar 1 de cada 3.
+- [ref] **48 h de vida** por vídeo en TikTok. «Parte N», 0,09× su cuenta (n=5).
+- [propio n=14, DaniRep] Nuestros clips son **más planos**: 0,2–0,3 subidas fuertes cada 10 s, 0,7 en los virales.
+- [ref] Un seguidor cuesta ~3.600 vistas en un canal de clips. Convierten mejor los que siguen la historia de una persona (n=3).
+
+## Publicación
+- [usuario 12 dic] **YouTube, 1–2 al día** en vez de tandas: 38 Shorts subidos hasta de 10 en 10 suman 126 vistas, cuando los mismos clips hacen 8–14 mil en TikTok. [hipótesis] Que la tanda sea la causa: se mide comparando las vistas a los 3 días de los espaciados con los anteriores.
+
 ## Historial
 - 2026-11-24: creado con lo aprendido en los 9 shorts de ElRubius ("Conseguí 6 Estrellas en GTA 6") y la primera pasada del scout.
 - 2026-11-25: añadidas las reglas `[ref]` del estudio de referencias. Corrige "acción > cara" (gana la cara) y deja como A/B el gancho de ≥4 s, las preguntas, el cold open, la barra y las partes.
@@ -104,3 +114,6 @@ Detalle completo en `aprendizaje/referencias.md`: 15 Shorts de 7 canales, 45 M d
 - 2026-12-11: normas de TikTok leídas (2026H2). 4 vídeos fuera del Para Ti por cuerpo/sexo, violencia de ficción, antesala de accidente e insultos sexuales. Nuevo semáforo en SKILLS §1 y columna "TikTok ⚠" en `scout.py`. El ritual (pendiente de revisión) es rojo por el susto.
 - 2026-12-11 (noche): primeros de DaniRep (2 vídeos editados). Del robo del Pegassi Infernus sale la primera serie de 3 partes desde el 6 dic (cada parte con su remate: salto desde la comisaría, el coche vuelca, lo endereza «a lo bestia»), y del Modo Historia #24, Jason humillado en el aeropuerto (debate del "aura" en comentarios). Descartado el «LO DIJO: GRAND THEFT AUTO» (comentario más votado) porque DaniRep no reacciona. YouTube bloqueó con "no eres un bot" hasta usar las cookies de Opera GX (el usuario lo cerró).
 - 2026-12-12: el chat del directo entra en `scout.py`. Probado en el día 1 de DjMaRiiO (12 h, 247 mil mensajes): el 55 % de los minutos citados en comentarios cae en el 10 % más alto del chat (al azar, 10 %), y Pepas, Anuel, Mandy p1, Bad Bunny y la escena tapada están en el 1 % superior. Fallan Mandy p2 y el club (percentil 87–90). Los comentarios con minuto mandan; el chat encuentra lo que nadie citó. Las respuestas a comentarios casi no aportan minutos (6 en 3 vídeos): no se leen.
+- 2026-12-12: métricas de YouTube (126 vistas en 38 Shorts) y reparto a 1–2 al día. DaniRep "Primer atraco millonario": 4 sueltos con remate de NPC (borracho en el Lamborghini 23 s, «no creo que explote» 43/66 s, joyería con la policía al lado 37/62 s, «¡Gracias! ¡Nos vemos!» 32 s). Sin partes: cada atraco es una historia cerrada.
+- 2026-12-13: el usuario aprueba los 4 del atraco, pero pide **alargar un poco** «no creo que explote» (43 s, con un salto de 17 s de la tienda al coche). Rehecho a 59 y 74 s: se añade el planteamiento irónico de antes («otra cosa es que alguien dispare contra el cristal») y la tensión de en medio («vienen, vienen, vienen»). [usuario] No recortar hasta los ≤45 s si por el camino se pierde planteamiento o tensión: hasta 60 s en YouTube.
+- 2026-12-13: el usuario pregunta cómo ganar seguidores y aprueba probar un formato propio: «mismo momento, 3 streamers». Nº 1: el ritual de Lucía con Willyrex, IlloJuan y Vegetta (29 s; larga, 62 s), con el susto sincronizado. [hipótesis] dará más comentarios y visitas al perfil que un clip suelto. Pendiente del visto bueno.

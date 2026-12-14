@@ -9,7 +9,11 @@
   "youtube": {
     "privacy": "public",
     "category_id": "20",
-    "made_for_kids": false
+    "made_for_kids": false,
+    "horas": [
+      "12:00",
+      "19:00"
+    ]
   },
   "tiktok": {
     "mode": "inbox",

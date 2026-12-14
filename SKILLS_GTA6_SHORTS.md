@@ -118,6 +118,7 @@ Canal **Vice Reactions** (`@vice_reactions`) en YouTube, TikTok, Instagram y Fac
 | 9 dic 2026 | Instagram | IlloJuan billar y 4 de DjMaRiiO, a mano el 8 dic | 130–164 vistas cada uno en 1 día; Anuel, 4 (¿música bloqueada?) | Reparto parejo; la música funciona |
 | 9 dic 2026 | YouTube | Canal, 28 días | 88 vistas, 0 suscriptores; top: excavadora (56) | YouTube apenas reparte. Ahí gana la física, no el Uber |
 | 10 dic 2026 | TikTok | Los 4 de IlloJuan, versión larga (68–75 s), el 9 dic por la noche | Excavadora 14 mil, cadáver 12 mil, carrera 8,3 mil en <1 día; me gusta 4–9 % | Las largas de >1 min funcionan en TikTok. Descripción corta (título + 1 frase + crédito + 6 hashtags) |
+| 12 dic 2026 | YouTube | Canal entero, 38 Shorts | 126 vistas, 0 suscriptores; 21 Shorts con 0 vistas. Sueltos 5,1 de media y partes 1,2 | Los mismos clips hacen 8–14 mil en TikTok: falla el reparto, no el clip. Con estas cifras, YouTube aún no dice qué tema gana. Probar 1–2 subidas al día en vez de tandas |
 
 Detalle en `aprendizaje/metricas/`. Cada tanda nueva se apunta aquí y en `aprendizaje/patrones.md` como `[propio n=…]`.
 
@@ -179,10 +180,20 @@ Detalle en `aprendizaje/metricas/`. Cada tanda nueva se apunta aquí y en `apren
 ### Vídeos editados de YouTube (Rubius y Vegetta, 9 dic 2026)
 - **La cam cambia de sitio de un vídeo a otro del mismo canal.** Rubius: en "Rango PSICÓPATA" arriba, en "Secretos turbios" a media altura. Se guarda cada posición con nombre en `facecams` (`--facecam arriba`, `--facecam alta`) y se calibra con un fotograma 1080p con rejilla (`drawgrid`) antes de renderizar.
 - **El editor mete memes, rótulos y zooms a la cam.** El render los detecta y los pone a pantalla completa sobre fondo desenfocado, pero hay que comprobar que **el primer fotograma no sea uno de ellos** (el mono de 30:35 en el tigre).
+- **`render` se niega si al tramo le falta audio** (13 dic: la parte 3 del Infernus para TikTok salió muda los últimos 9 s por no comprobarlo). Se arregla con el audio de la previa.
 - **Comprobar el audio de cada tramo descargado** (`ffprobe -show_entries stream=codec_type,duration`). Bajando 3 a la vez, uno salió con el audio cortado (43 s de 74). Arreglo sin volver a descargar: el audio de la previa a 360p es la misma pista ("ba") y empieza en el mismo segundo exacto (`-ss` = inicio del tramo − inicio de la previa).
 - **En vídeos con música de fondo del editor, el RMS no marca las pausas.** Se cortan en los tiempos de palabra del VTT (−0,25 s / +0,3 s) y se revisa el `.ass`.
 - **El VTT a veces transcribe la voz en inglés de los NPC** ("WHAT ARE YOU DOING UP THERE?"). Se borra del karaoke y se pone como línea de NPC con el subtítulo en español del juego.
 - **Vegetta comenta poco y abre el modo foto** en medio del remate. Sus momentos valen por lo visual (cangrejo gigante), sobre todo para YouTube; en vídeos así basta con la versión normal.
+
+### Formato propio: «mismo momento, 3 streamers» (13 dic 2026, en prueba)
+- **Para qué:** dar un motivo para seguir al canal y no solo al streamer. Los clips sueltos dan vistas pero no seguidores (estudio del 9 dic), y comparar a 3 streamers no lo puede ofrecer ninguno de ellos. Además es más original para las normas de monetización.
+- **Cómo se elige:** una escena del juego **igual para todos** (cinemática, easter egg, misión) y reacciones **distintas**. Se busca con `ytsearch` (`<streamer> gta 6 <escena>`), se leen los subtítulos para dar con el minuto y se bajan solo esos tramos.
+- **Estructura (≈30 s):** las 3 caras a la vez con el gancho → cada uno en grande antes del momento → **el momento, sincronizado en los 3** → cada reacción en grande, la más graciosa al final → las 3 caras con «¿Quién…? Comenta 1, 2 o 3». La larga (61–75 s) alarga el antes y el después.
+- **Sincronizar:** `python scripts/comparar.py --sync A.mp4@SEG B.mp4@SEG` compara el sonido del juego (fiable con nitidez > 12).
+- **Montar:** `scripts/comparar.py receta.json [--larga] --queue`; ejemplo completo en `creadores/varios/fuentes/ritual_lucia/receta.sh`. Los volúmenes se igualan solos y queda en `creadores/varios/cola` (`carpeta --autor varios`).
+- El número y el color de cada streamer no cambian en todo el short. Crédito a los tres, con los tres enlaces.
+- **Qué medir:** comentarios y visitas al perfil por cada 1.000 vistas frente a los clips sueltos (en TikTok, ~2 visitas al perfil).
 
 ### Recopilaciones de terceros (Paconi Ediciones, IlloJuan día 11, 10 dic 2026)
 - **El canal no es del streamer**: `scout.py` lo manda a `_otros`. Se repite con `--streamer illojuan` (y se copian `info.json` y los `.vtt` para no volver a pedir los comentarios). El crédito sigue siendo del streamer (@IlloJuan); "Vídeo completo" enlaza a la recopilación.
@@ -195,6 +206,8 @@ Detalle en `aprendizaje/metricas/`. Cada tanda nueva se apunta aquí y en `apren
 - **Canal "DaniRep | +6 Vídeos Diarios…" (@TheDaniRep)**: el crédito va a @TheDaniRep. Cam grande arriba a la izquierda con marco; el juego se recorta algo a la derecha del centro (`streamers.json`).
 - **Sus vídeos de Modo Historia son casi todo cinemáticas** con poca reacción. Una cinemática sin reacción no es un clip, aunque sea el comentario más votado («LO DIJO: GRAND THEFT AUTO»): sin las 4 cosas del checklist (planteamiento, escalada, remate, reacción), no se hace.
 - **Lo suyo es la desesperación cómica** ("Dani a veces es desesperante verte, pero entretienes", 50 likes): misiones que se tuercen una y otra vez. De ahí salen series de 3 partes con un remate cada una (robo del Pegassi Infernus).
+- **El remate lo pone muchas veces el NPC** y Dani ni se entera (habla por encima): «¿Cuándo he sido yo inteligente?» / «¡Más imbécil y no naces!», el policía que le dice «¡Este vehículo, que circule!» con el botín dentro, el borracho dormido en su coche. Ni el VTT ni el scout lo ven: en cada candidato, hoja de fotogramas a ~1 s y leer el subtítulo del juego. Los comentarios con minuto dan la pista ("justo cuando lo dice el NPC le responde").
+- **Insultos por discapacidad** (YouTube los deja en `[__]`; comprobar con Whisper qué palabra es): se corta antes de la frase, no se censura.
 - **Los comentarios discuten si Jason "tiene aura"**: un clip que toca ese debate genera comentarios (para el comentario fijado: "¿Jason tiene aura o no? 👇").
 - **YouTube pide "no eres un bot" tras varias descargas seguidas**: con el permiso del usuario y Opera cerrado, `--cookies-from-browser "opera:C:/Users/andre/AppData/Roaming/Opera Software/Opera GX Stable"` (scout y yt-dlp). Bajar todo en una sola tanda para que el usuario cierre Opera una vez.
 
@@ -246,6 +259,8 @@ Reglas:
 | Las 4 a la vez | Upload-Post (de pago, ya integrado) | Descartado por ahora |
 
 - **Cuota de YouTube:** el 6 de diciembre dio para **10 subidas en un día**. Si se agota, `run` lo dice (`[cuota]`), no lo cuenta como fallo y sigue cuando se reinicia, a las 03:00 hora de Colombia.
+- **YouTube, 1–2 al día** (usuario, 12 dic; antes se subían hasta 10 de golpe): `run` sube toda la tanda y le da a cada Short la siguiente hora libre (12:00 o 19:00, `youtube.horas` en `publish_config.json`). YouTube lo publica solo, aunque el PC esté apagado. `run --ya` publica en el momento, para un momento muy reciente que haya que sacar el primero. Es una prueba: comparar las vistas con las tandas anteriores.
+- **El permiso de YouTube caduca a los 7 días** mientras la app de Google siga en «Prueba». Renovado el 13 dic (caduca hacia el 20 dic). `run` avisa con `[permiso]` y no gasta intentos; se renueva con `python scripts/auth.py youtube` (el usuario acepta en su navegador). Para que no caduque hay que publicar la app, y Google exige antes rellenar la página de marca (web y política de privacidad; textos en `docs/auditorias.md`). Los vídeos ya programados salen aunque el permiso caduque.
 - Las series se publican en orden **en cada red**.
 - Tareas de Windows: `scripts/programar.ps1` crea "Vice Reactions 12h/19h" (1 short por ejecución, sin ventana, con registro en `logs/publicar.log`). Todavía no están creadas: el usuario publica en tandas.
 - Claves y tokens: solo en `secrets/`, los escribe el usuario. Nunca contraseñas.

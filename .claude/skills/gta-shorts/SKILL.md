@@ -49,7 +49,8 @@ Requisitos: `ffmpeg`/`ffprobe` y Python 3.10+ en el PATH. Opcional: `pip install
    - `python scripts/publish.py revisar --abrir` abre una página con los pendientes para que el usuario marque ✅/❌ y pegue el resultado.
    - `python scripts/publish.py approve <name>…` o `approve --autor X --todos` solo se hace con el visto bueno **del usuario**, después de ver los vídeos.
    - `python scripts/publish.py run --dry-run` y después `run`:
-     - publica 1 short por ejecución, por orden de aprobación;
+     - publica 1 short por ejecución (`--limit N` para más), por orden de aprobación;
+     - en YouTube reparte 1–2 al día: cada subida queda programada en la siguiente hora libre (12:00 o 19:00). `--ya` publica en el momento;
      - en las series, la parte N espera, **en cada red**, a que la N-1 haya salido;
      - las redes sin conectar (Meta por ahora) se saltan sin contar como fallo;
      - si se agota la cuota de YouTube (`[cuota]`), no cuenta como fallo y sigue tras las 03:00;

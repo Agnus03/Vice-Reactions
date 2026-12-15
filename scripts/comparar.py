@@ -177,14 +177,12 @@ def build(r: dict, version: str, out: Path, ass_out: Path) -> float:
     shutil.copy2(ass_out, tmp / "subs.ass")
     v.append(f"[{last}]subtitles=subs.ass,format=yuv420p[vout]")
 
-    # audio aparte: se mezcla, se mide y se normaliza a −14 LUFS
+    # audio aparte: se mezcla, se mide y se lleva a gs.TARGET_LUFS con ganancia fija (gs.AUDIO_NORM: sin comprimir los gritos)
     mixwav = tmp / "mix.wav"
     ag = ";".join(a) + ";" + "".join(f"[a_{i}]" for i in range(n)) + f"concat=n={n}:v=0:a=1[aout]"
     gs.run([ff, "-y", "-v", "error", *inputs, "-filter_complex", ag, "-map", "[aout]", str(mixwav)], cwd=tmp)
     m = gs.loudnorm_measure(ff, mixwav, 0, total, "")
-    ln = (f"loudnorm=I={gs.TARGET_LUFS}:TP={gs.TARGET_TP}:LRA={gs.TARGET_LRA}:measured_I={m['input_i']}:"
-          f"measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:"
-          f"offset={m['target_offset']}:linear=true,aresample=192000,alimiter=limit=0.71:level=disabled:latency=1,"
+    ln = (f"volume={gs.gain_to_target(m):.2f}dB,aresample=192000,alimiter=limit={gs.LIMITER}:level=disabled:latency=1,"
           "aresample=48000")
     venc = (["-c:v", "h264_nvenc", "-preset", "p6", "-tune", "hq", "-rc", "vbr", "-cq", "21", "-b:v", "0"]
             if gs.nvenc_ok(ff) else ["-c:v", "libx264", "-preset", "slow", "-crf", "21"])
@@ -241,7 +239,7 @@ def main() -> None:
                   "streamers": claves, "formato": "comparativa", "category": "momentos", "duration": round(dur, 2),
                   "hook": r["hook"], "hook_type": "otro", "first_shot": "cara", "title": r["titulo"],
                   "promesa": r.get("promesa_larga" if x.larga else "promesa"), "version": version,
-                  "output": gs.rel_path(out)})
+                  "audio": gs.AUDIO_NORM, "output": gs.rel_path(out)})
 
 
 if __name__ == "__main__":

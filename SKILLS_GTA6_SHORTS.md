@@ -103,7 +103,7 @@ Canal **Vice Reactions** (`@vice_reactions`) en YouTube, TikTok, Instagram y Fac
   - `#GTA6 #GTAVI #GTA #gaming #viral #<streamer>`, y `#shorts` solo en YouTube (`publish.py` lo quita en las demás redes).
 
 ### Formato técnico
-9:16 (1080x1920) a 60 fps. Facecam arriba (1080x640) y gameplay abajo (1080x1280). Los planos del editor sin cam salen a pantalla completa sobre fondo desenfocado. Audio a −14 LUFS y −2 dBTP en AAC 256k 48 kHz. Subtítulos karaoke en MAYÚSCULAS con los tacos censurados (J*DER). Contenido +18 siempre con `--censor --beep` y "censurado" en el título.
+9:16 (1080x1920) a 60 fps. Facecam arriba (1080x640) y gameplay abajo (1080x1280). Los planos del editor sin cam salen a pantalla completa sobre fondo desenfocado. Audio a −16 LUFS con **ganancia fija** y limitador a −2 dB, en AAC 256k 48 kHz. Nada de `loudnorm` ni compresores: aplastan los gritos y los golpes, que son la reacción (14 dic, `aprendizaje/shorts_publicados.md`). Subtítulos karaoke en MAYÚSCULAS con los tacos censurados (J*DER). Contenido +18 siempre con `--censor --beep` y "censurado" en el título.
 
 ---
 

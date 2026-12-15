@@ -93,11 +93,14 @@ Detalle completo en `aprendizaje/referencias.md`: 15 Shorts de 7 canales, 45 M d
 - [ref 886 vídeos] Los **compartidos** son lo que más separa a los que despegan (×2,6); los comentarios no (×1,0). Pregunta al elegir: ¿se lo mandarías a un amigo?
 - [ref] **Opinión sobre un tema caliente de GTA**: ×47 frente a jugar en el canal de Auron, y 321 mil de mediana en Twitchparida. [hipótesis] Probar 1 de cada 3.
 - [ref] **48 h de vida** por vídeo en TikTok. «Parte N», 0,09× su cuenta (n=5).
-- [propio n=14, DaniRep] Nuestros clips son **más planos**: 0,2–0,3 subidas fuertes cada 10 s, 0,7 en los virales.
+- [propio n=23, 14 dic, corrige el 13 dic] **Nuestros clips no son planos: los aplana el montaje.** En DaniRep, 1,4 subidas fuertes cada 10 s en el original y 0,2 montado (virales, 0,7), porque `loudnorm` comprime al subir el volumen. **Aplicado el 14 dic (usuario):** ganancia fija a −16 LUFS + limitador a −2 dB; conserva 1,25 de 1,42 (antes, 0,56). [hipótesis] Más reacción audible = más retención y compartidos: comparar en TikTok los nuevos (`"audio": "ganancia_fija"`) con los de antes. Detalle en `aprendizaje/shorts_publicados.md`.
+- [propio, 14 dic] IlloJuan es el que menos sube la voz (1,1 cada 10 s; Rubius, 1,9) y tiene 3 de nuestros 4 mejores TikToks: más gritos no es más vistas.
 - [ref] Un seguidor cuesta ~3.600 vistas en un canal de clips. Convierten mejor los que siguen la historia de una persona (n=3).
 
 ## Publicación
 - [usuario 12 dic] **YouTube, 1–2 al día** en vez de tandas: 38 Shorts subidos hasta de 10 en 10 suman 126 vistas, cuando los mismos clips hacen 8–14 mil en TikTok. [hipótesis] Que la tanda sea la causa: se mide comparando las vistas a los 3 días de los espaciados con los anteriores.
+
+- [propio, 14 dic] **YouTube sigue parado:** 0 vistas en los 9 Shorts salidos desde el 11 dic, también en el primero espaciado (casi 7 h después). Falta mirar las impresiones en YouTube Studio.
 
 ## Historial
 - 2026-11-24: creado con lo aprendido en los 9 shorts de ElRubius ("Conseguí 6 Estrellas en GTA 6") y la primera pasada del scout.
@@ -117,3 +120,4 @@ Detalle completo en `aprendizaje/referencias.md`: 15 Shorts de 7 canales, 45 M d
 - 2026-12-12: métricas de YouTube (126 vistas en 38 Shorts) y reparto a 1–2 al día. DaniRep "Primer atraco millonario": 4 sueltos con remate de NPC (borracho en el Lamborghini 23 s, «no creo que explote» 43/66 s, joyería con la policía al lado 37/62 s, «¡Gracias! ¡Nos vemos!» 32 s). Sin partes: cada atraco es una historia cerrada.
 - 2026-12-13: el usuario aprueba los 4 del atraco, pero pide **alargar un poco** «no creo que explote» (43 s, con un salto de 17 s de la tienda al coche). Rehecho a 59 y 74 s: se añade el planteamiento irónico de antes («otra cosa es que alguien dispare contra el cristal») y la tensión de en medio («vienen, vienen, vienen»). [usuario] No recortar hasta los ≤45 s si por el camino se pierde planteamiento o tensión: hasta 60 s en YouTube.
 - 2026-12-13: el usuario pregunta cómo ganar seguidores y aprueba probar un formato propio: «mismo momento, 3 streamers». Nº 1: el ritual de Lucía con Willyrex, IlloJuan y Vegetta (29 s; larga, 62 s), con el susto sincronizado. [hipótesis] dará más comentarios y visitas al perfil que un clip suelto. Pendiente del visto bueno.
+- 2026-12-14: resumen de los 43 shorts publicados en `aprendizaje/shorts_publicados.md` (fichas, lecciones y cómo rehacerlos) y borrado de sus vídeos. Al medir los originales aparece que `loudnorm` aplana los picos.

@@ -17,7 +17,7 @@ Estudio del 13 dic 2026. Continúa `referencias_gta6.md` (9 dic). Página para v
 6. **Duración en TikTok:** 45–60 s (1,32×) y 75–90 s (1,24×) rinden algo mejor; 0–30 s, 0,87×. Clipscats corta casi todo a 61–62 s y Chibi Clips a 62–89 s.
 7. **Hora de Colombia:** de 22 a 6 h, ~1,9× (despega el 25–38 %); de 10 a 16 h, 0,8× (11–12 %). [hipótesis] Puede deberse a qué cuentas publican a cada hora.
 8. **Rótulo:** Chibi Clips y Clipscats lo dejan fijo todo el vídeo; DjMaRiiO, ~5 s; Twitchparida, los primeros segundos; DaniRep no pone. Sin ganador claro → A/B.
-9. **Reacción:** en 13 de 28 virales la voz sube ≥10 dB, así que gritar no es obligatorio. Hay 0,7 subidas fuertes cada 10 s, 0,3 en los flojos y 0,2–0,3 en los nuestros (14 vídeos de DaniRep). El pico llega al 59 % del vídeo. En 6 de 28, la cara pasa a pantalla completa en el golpe o al final.
+9. **Reacción:** en 13 de 28 virales la voz sube ≥10 dB, así que gritar no es obligatorio. Hay 0,7 subidas fuertes cada 10 s, 0,3 en los flojos y 0,2 en los nuestros ya montados (14 vídeos de DaniRep). **Corregido el 14 dic:** los originales tienen 1,4; los aplana nuestro filtro de volumen (`aprendizaje/shorts_publicados.md`). El pico llega al 59 % del vídeo. En 6 de 28, la cara pasa a pantalla completa en el golpe o al final.
    - Las seis que se repiten (clasificadas a ojo): boca abierta, manos a la cabeza, pillado, carcajada, mirada a cámara y cara de piedra.
 10. **Seguidores: vistas necesarias por cada uno** (me gusta totales ÷ seguidores ÷ % de me gusta de sus últimos 150 vídeos; estimación):
     - streamers: JuanSGuarnizo 149, DjMaRiiO 295, DaniRep 519;

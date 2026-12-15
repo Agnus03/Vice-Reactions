@@ -3,7 +3,7 @@
 
 Subcomandos:
   calibrate  Saca un PNG con los rectángulos de recorte dibujados para comprobar coordenadas.
-  render     Genera el short final (recorte + apilado + 60 fps + loudnorm + censura + hook + subtítulos).
+  render     Genera el short final (recorte + apilado + 60 fps + volumen a −16 LUFS + censura + hook + subtítulos).
 
 Ejemplos:
   python scripts/gta_shorts.py calibrate input/vod.mp4 --streamer elrubius --at 00:12:30
@@ -19,6 +19,7 @@ import argparse
 import atexit
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -60,8 +61,17 @@ TOP_H = 640            # facecam
 BOT_H = H - TOP_H      # gameplay (1280)
 REF_W, REF_H = 1920, 1080  # resolución de referencia de las coordenadas en streamers.json
 FONT = "C\\:/Windows/Fonts/impact.ttf"
-# -2 dBTP antes de codificar: el AAC añade hasta ~2 dB de sobrepico en explosiones y disparos.
-TARGET_LUFS, TARGET_TP, TARGET_LRA = -14.0, -2.0, 11.0
+# −16 LUFS y techo del limitador a −2 dB (14 dic 2026; antes −14 y −3): los virales de referencia salen a −17,5 LUFS
+# con picos a −1,9 dB. Así caben los gritos sin recortarlos (23 clips: 1,25 subidas fuertes cada 10 s de 1,42 del
+# original; con −14 y −3, 1,01). El AAC añade hasta ~1 dB de sobrepico en explosiones y disparos.
+TARGET_LUFS, TARGET_TP, TARGET_LRA = -16.0, -2.0, 11.0
+LIMITER = round(10 ** (TARGET_TP / 20), 3)  # 0,794 = −2 dBFS, con sobremuestreo x4
+# Volumen: ganancia FIJA hasta TARGET_LUFS + el limitador final, en vez de loudnorm (14 dic 2026). Nuestras fuentes
+# llegan a ~−23 LUFS con picos a −4 dB: loudnorm no puede subirlas sin pasarse de pico, cambia solo a modo dinámico
+# y aplasta gritos y golpes (DaniRep: 1,4 subidas fuertes cada 10 s en el original, 0,2 montado). Con la ganancia
+# fija quedan casi todas (23 clips, aprendizaje/shorts_publicados.md). Las redes igualan el volumen al reproducir.
+MAX_GAIN_DB = 20.0
+AUDIO_NORM = "ganancia_fija"
 # Variantes A/B (sutiles) y registro de rasgos de cada short para aprender cuando haya métricas.
 PUNCH_ZOOM, PUNCH_RAMP = 1.12, 0.2   # --punch-in: zoom de la facecam y duración de la entrada/salida (s)
 BAR_H, BAR_COLOR = 8, "0xFFD400"     # --progress-bar
@@ -709,6 +719,17 @@ def cmd_calibrate(a: argparse.Namespace) -> None:
     print(f"  Proporción ideal: facecam {W}:{TOP_H} (≈1.69), gameplay {W}:{BOT_H} (≈0.84).")
 
 
+def gain_to_target(meas: dict) -> float:
+    """dB que faltan hasta TARGET_LUFS según la medida de loudnorm (0 si es silencio o no se pudo medir)."""
+    try:
+        i = float(meas["input_i"])
+    except (KeyError, TypeError, ValueError):
+        return 0.0
+    if not math.isfinite(i) or i < -70:
+        return 0.0
+    return max(-MAX_GAIN_DB, min(MAX_GAIN_DB, TARGET_LUFS - i))
+
+
 def loudnorm_measure(ff: str, src: Path, ss: float, dur: float, af_pre: str,
                      cache: Path | None = None, key: str = "") -> dict:
     af = (af_pre + "," if af_pre else "") + \
@@ -1028,10 +1049,9 @@ def cmd_render(a: argparse.Namespace) -> None:
     apre_s = ",".join(apre)
 
     meas = loudnorm_measure(ff, src, ss, dur, apre_s, cache_file, f"loud|{ana_key}")
-    ln = (f"loudnorm=I={TARGET_LUFS}:TP={TARGET_TP}:LRA={TARGET_LRA}:"
-          f"measured_I={meas['input_i']}:measured_TP={meas['input_tp']}:"
-          f"measured_LRA={meas['input_lra']}:measured_thresh={meas['input_thresh']}:"
-          f"offset={meas['target_offset']}:linear=true")
+    gain = gain_to_target(meas)  # ganancia fija, sin comprimir (ver AUDIO_NORM)
+    ln = f"volume={gain:.2f}dB"
+    print(f"[info] Volumen: {meas['input_i']} LUFS → {gain:+.1f} dB fijos (pico original {meas['input_tp']} dB)")
     achain = [f"[0:a]{apre_s + ',' if apre_s else ''}{ln},aresample=48000[an]"]
     alast = "an"
     if a.beep and censor:
@@ -1044,11 +1064,10 @@ def cmd_render(a: argparse.Namespace) -> None:
         ins = "".join(f"[bp{i}]" for i in range(len(censor)))
         achain.append(f"[{alast}]{ins}amix=inputs={len(censor) + 1}:duration=first:normalize=0[amx]")
         alast = "amx"
-    # Limitador final a ~-1.5 dBFS: el AAC puede crear picos entre muestras por encima de -1 dBTP.
     # Fundidos muy cortos para que el corte de entrada/salida no haga "clic". Limitador de pico real:
-    # sobremuestreo x4 antes de limitar a -2 dBFS (explosiones + AAC pueden pasar de 0 dBTP si no).
+    # sobremuestreo x4 antes de limitar a LIMITER (explosiones + AAC pueden pasar de 0 dBTP si no).
     achain.append(f"[{alast}]afade=t=in:st=0:d=0.04,afade=t=out:st={max(0.0, dur - 0.15):.3f}:d=0.15,"
-                  f"aresample=192000,alimiter=limit=0.71:level=disabled:latency=1,aresample=48000[afin]")
+                  f"aresample=192000,alimiter=limit={LIMITER}:level=disabled:latency=1,aresample=48000[afin]")
     alast = "afin"
 
     out_dir = autor_dir(a.streamer, "shorts")
@@ -1154,6 +1173,7 @@ def cmd_render(a: argparse.Namespace) -> None:
         "title": a.title,
         "promesa": a.promesa,
         "version": "larga" if a.larga else "normal",
+        "audio": AUDIO_NORM,
         "output": rel_path(out),
     }
     try:

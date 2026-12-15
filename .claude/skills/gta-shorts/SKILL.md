@@ -1,6 +1,6 @@
 ---
 name: gta-shorts
-description: Crea shorts verticales 9:16 (historias completas de ≤60 s; partes solo si la historia lo exige) sobre GTA VI a partir de VODs o clips de streamers (ElRubius, DaniRep, Westcol, DjMaRiiO, Speed…), con facecam arriba, gameplay abajo, 60 fps, audio normalizado a −14 LUFS, censura +18, hook de texto, subtítulos y cola de publicación. Úsala cuando el usuario pida cortar, montar, censurar o preparar un short/reel/tiktok de GTA VI o calibrar la facecam de un streamer.
+description: Crea shorts verticales 9:16 (historias completas de ≤60 s; partes solo si la historia lo exige) sobre GTA VI a partir de VODs o clips de streamers (ElRubius, DaniRep, Westcol, DjMaRiiO, Speed…), con facecam arriba, gameplay abajo, 60 fps, audio a −16 LUFS con ganancia fija (sin comprimir los gritos), censura +18, hook de texto, subtítulos y cola de publicación. Úsala cuando el usuario pida cortar, montar, censurar o preparar un short/reel/tiktok de GTA VI o calibrar la facecam de un streamer.
 ---
 
 # gta-shorts
@@ -39,7 +39,7 @@ Requisitos: `ffmpeg`/`ffprobe` y Python 3.10+ en el PATH. Opcional: `pip install
    - `--queue` **mueve** el mp4 a la cola (no lo duplica). El `.ass` editable se queda en `shorts/`.
 5. **Verificar** antes de dar el short por bueno:
    - `ffprobe -v error -show_entries stream=width,height,r_frame_rate -of csv=p=0 creadores/<autor>/cola/<name>.mp4` debe dar 1080x1920 y 60/1 (o la fps nativa).
-   - `ffmpeg -i creadores/<autor>/cola/<name>.mp4 -af ebur128 -f null -` debe dar I ≈ −14 LUFS.
+   - `ffmpeg -i creadores/<autor>/cola/<name>.mp4 -af ebur128 -f null -` debe dar I ≈ −16 LUFS y LRA parecido al del original (si baja mucho, algo está comprimiendo la reacción).
    - Que la promesa del título se vea en el segundo `--promesa`.
    - Que el usuario lo vea en mpv/VLC: la cara completa, el HUD legible y la censura cubriendo todo.
 

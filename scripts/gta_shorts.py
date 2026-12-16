@@ -232,6 +232,20 @@ def fill(w: int, h: int) -> str:
     return f"scale={w}:{h}:force_original_aspect_ratio=increase:flags=lanczos,crop={w}:{h},setsar=1"
 
 
+def cam_band(src: str, rect: dict, esc: float, tag: str) -> str:
+    """Franja de la facecam (W×TOP_H) a partir de la etiqueta src. Con esc < 1 (--cam-escala o cam_escala en streamers.json)
+    la cam ocupa solo ese ancho, limpia y enfocada, centrada sobre su propia copia desenfocada: las cams muy
+    pequeñas en origen (Auron, ~300 px de ancho) se pixelan al estirarlas 3,6 veces (14 dic 2026)."""
+    if esc >= 1:
+        return f"[{src}]{crop_expr(rect)},{fill(W, TOP_H)}"
+    w, h = even(W * esc), even(TOP_H * esc)
+    return (f"[{src}]{crop_expr(rect)},hqdn3d=3:2:4:4,split=2[{tag}a][{tag}b];"
+            f"[{tag}a]scale={W // 4}:{TOP_H // 4}:flags=bilinear,boxblur=10:2,scale={W}:{TOP_H}:flags=bilinear,"
+            f"eq=brightness=-0.15,setsar=1[{tag}bg];"
+            f"[{tag}b]{fill(w, h)},cas=0.5[{tag}fg];"
+            f"[{tag}bg][{tag}fg]overlay={(W - w) // 2}:{(TOP_H - h) // 2}")
+
+
 def parse_ranges(items: list[str]) -> list[tuple[float, float]]:
     out = []
     for it in items or []:
@@ -927,7 +941,8 @@ def cmd_render(a: argparse.Namespace) -> None:
             nocam = [(x0, x1) for x0, x1 in nocam if not any(min(x1, b1) - max(x0, a1) > 0 for a1, b1 in cut)]
         # --completo: planos que la detección no ve (cam ampliada por el editor con colores parecidos a la normal)
         nocam = sorted(nocam + to_final(parse_ranges(a.completo), lead, pieces))
-        top = f"[a]{crop_expr(f)},{fill(W, TOP_H)}"
+        cam_esc = float(a.cam_escala or entry.get("cam_escala") or 1)
+        top = cam_band("a", f, cam_esc, "cb")
         if punch:
             # Punch-in: zoom por fotograma a la facecam (escala a 1080·z y recorta el centro a 1080x640).
             # x/y se calculan con t: crop no actualiza iw/ih cuando el tamaño cambia de un fotograma a otro.
@@ -941,6 +956,7 @@ def cmd_render(a: argparse.Namespace) -> None:
                   top + ("[top0]" if alt else "[top]")]
         last_top = "top0"
         for i, (ra, rs) in enumerate(alt):
+            # las posiciones con nombre (cam ampliada por el editor) ya tienen resolución: franja completa
             vchain += [f"[alt{i}]{crop_expr(ra)},{fill(W, TOP_H)}[altc{i}]",
                        f"[{last_top}][altc{i}]overlay=0:0:enable='{enable_expr(rs)}'"
                        + ("[top]" if i == n_alt - 1 else f"[top{i + 1}]")]
@@ -1377,6 +1393,10 @@ def main() -> None:
     r.add_argument("--cam-umbral", type=float,
                    help="layout stack: umbral fijo de la detección de planos sin cam (por defecto 4× la mediana, "
                         "mín. 25). Bájalo (p. ej. 30) si el editor amplía la cam y no lo detecta")
+    r.add_argument("--cam-escala", type=float, default=None,
+                   help="layout stack: ancho de la cam en la franja (0.65 = 65 %%, centrada sobre su copia desenfocada, "
+                        "limpia y enfocada). Para cams muy pequeñas en origen que se pixelan al estirarlas. "
+                        "Por defecto, cam_escala del streamer o 1")
     r.add_argument("--completo", nargs="*", default=[],
                    help="layout stack: tramos (línea final, como --censor) con el fotograma completo sobre fondo "
                         "desenfocado, para planos del editor que la detección no ve (cam ampliada en recopilaciones)")

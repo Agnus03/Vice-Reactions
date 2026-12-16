@@ -59,6 +59,7 @@ Cuando haya datos que la contradigan, la regla se corrige (no se borra) y se ano
 - [ref 3/15] Zoom a la cara en el pico de la reacción (siempre en clips de Rubius) → A/B con `--punch-in`.
 
 ## Duración, final y partes
+- [usuario 15 dic] **Ni muy corto ni cortado a medias.** Descartó el QR de Auron de 19 s («muy corta, métele chicha») y la huida de 57 s que acababa en «y me llama Lucía» sin enseñar por qué le perseguía la policía. Rehechos: el QR con los dos códigos (59 s) y la huida en 2 partes con su remate cada una (la pelea que lo provoca y la huida a nado). Antes de cerrar un clip: ¿se entiende el porqué? ¿La última frase cierra algo o abre otra cosa?
 - [ref 14/15] ≤60 s, en dos grupos: 9–36 s y 50–60 s. Los 3 más vistos duran 31, 50 y 33 s. Un remate que se cuenta en 10–30 s no se rellena.
 - [usuario 6 dic, corrige la regla del 24 nov] **Nada de partes para alargar.** Primero se recorta a ≤60 s. Solo hay partes (máx. 3, ≤59 s, "PARTE n/m" y "SIGUE EN LA PARTE n »") si la historia no cabe sin perder el remate y cada parte tiene su mini-remate (el scout lo marca con 2 o más picos).
 - [ref 0/15] Partes, suspense o llamada a la acción en las referencias (las partes son el 0,5 % de 1.747 Shorts). En las 2 series de Rubiuh Shorts, la parte 2 tuvo más vistas que la 1. → Nuestras series son una apuesta propia: medir la parte 2 frente a la 1.

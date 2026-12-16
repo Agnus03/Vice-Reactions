@@ -211,6 +211,13 @@ Detalle en `aprendizaje/metricas/`. Cada tanda nueva se apunta aquí y en `apren
 - **Los comentarios discuten si Jason "tiene aura"**: un clip que toca ese debate genera comentarios (para el comentario fijado: "¿Jason tiene aura o no? 👇").
 - **YouTube pide "no eres un bot" tras varias descargas seguidas**: con el permiso del usuario y Opera cerrado, `--cookies-from-browser "opera:C:/Users/andre/AppData/Roaming/Opera Software/Opera GX Stable"` (scout y yt-dlp). Bajar todo en una sola tanda para que el usuario cierre Opera una vez.
 
+### AuronPlay (vídeos editados del canal Auron, 14 dic 2026)
+- **Crédito @auronplay** (el canal de YouTube es «Auron»; en LATAM se le conoce como AuronPlay, así que el título dice «AuronPlay»).
+- **Cam cuadrada con marco a la izquierda, a media altura**, y el editor la amplía a menudo con colores parecidos (cortina azul o pared rosa). Sin `--cam-umbral 38` esos planos no se detectan y arriba sale la cortina en vez de la cara. Para tener la cara grande en un plano ampliado: `--cam-tramo ampliada=A-B` (`facecams` en `streamers.json`).
+- **Cam pixelada** (usuario, 14 dic): en origen mide ~300×180 px y YouTube no da más de 1080p (comprobado en la página del vídeo), así que estirada a la franja se pixela. Con `"cam_escala": 0.65` en `streamers.json` la cam ocupa el 65 % de la franja, limpia (`hqdn3d`) y enfocada (`cas`), sobre su propia copia desenfocada. Sirve para cualquier streamer con la cam muy pequeña (menos de ~350 px de ancho en origen).
+- **Dos trozos de tramos distintos en un short** (planteamiento en 1:25, remate en 12:33): se unen antes con ffmpeg (`trim` + `concat`, recodificado para que cuadren los tiempos) y se desplaza el `.vtt` igual. Así el render ve un solo archivo con un solo corte.
+- **Insultos sexuales en mitad del remate** (rojo en TikTok): si silenciarlos tapa la voz de los personajes, se quitan con un corte en un plano que no cuente (destello, pantalla en negro).
+
 ---
 
 ## 4. Eficiencia (CPU y disco)

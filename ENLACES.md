@@ -33,3 +33,8 @@ Para procesarlos: `python scripts/scout.py --pendientes`, o pídemelo en una ses
 
 ## Vegetta777
 - [x] https://www.youtube.com/watch?v=Qs09Yv0f6-s → `creadores/vegetta777/fuentes/Qs09Yv0f6-s/momentos.md` (cangrejo gigante, subido el 9 dic; short: vegetta_cangrejo_gigante)
+
+## AuronPlay
+- [x] https://www.youtube.com/watch?v=RXUEw5A9JEI → `creadores/auronplay/fuentes/RXUEw5A9JEI/momentos.md` (GTA 6 #7, joyería a 60 fps, 1 h 16 min, 1,5 M de vistas; cookies de Opera GX; shorts: auron_qr_fbi, auron_huye_nado; reserva: el selfie de Lucía con el tren)
+- [x] https://www.youtube.com/watch?v=7KgY2224hzY → `creadores/auronplay/fuentes/7KgY2224hzY/momentos.md` (GTA 6 #9, alien, 1 h 07 min, 1,2 M de vistas; cookies de Opera GX; short: auron_alien_abduccion; reserva: selfie con el alien)
+- [x] https://www.youtube.com/watch?v=ms1bhNLXJk4 → `creadores/auronplay/fuentes/ms1bhNLXJk4/momentos.md` (GTA 6 #10 «Me han liado», 1 h 10 min; cookies de Opera GX; shorts: auron_puente, auron_jason_separemonos, auron_juego_serio; reserva: «¿Qué coño?? Ya me contarás xD»)

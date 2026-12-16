@@ -191,5 +191,35 @@
       "w": 911,
       "h": 1080
     }
+  },
+  "auronplay": {
+    "handle": "@auronplay",
+    "canales": [
+      "Auron",
+      "AuronPlay",
+      "auronplay",
+      "Auronplay"
+    ],
+    "_fuente": "vídeos editados del canal Auron (GTA 6 #9 y #10, dic 2026): cam cuadrada con marco a la izquierda, a media altura. El editor la amplía a menudo (marco en x 30–750, y 165–890): --cam-umbral 38 lo detecta (en la zona de la cam: 8–32 normal, 46–68 ampliada); 'ampliada' sirve para --cam-tramo cuando conviene la cara grande arriba. Cam de ~300 px en origen: con --cam-escala 0.65 ocupa el 65 % de la franja sobre su copia desenfocada (el usuario lo eligió solo para el alien el 14 dic)",
+    "facecam": {
+      "x": 32,
+      "y": 420,
+      "w": 303,
+      "h": 179
+    },
+    "gameplay": {
+      "x": 504,
+      "y": 0,
+      "w": 911,
+      "h": 1080
+    },
+    "facecams": {
+      "ampliada": {
+        "x": 70,
+        "y": 240,
+        "w": 640,
+        "h": 379
+      }
+    }
   }
 }

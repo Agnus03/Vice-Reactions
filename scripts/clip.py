@@ -67,8 +67,18 @@ def norm(t: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFD", t.lower()) if unicodedata.category(c) != "Mn")
 
 
+def probe(p: Path) -> dict:
+    """Como gs.probe, pero sin imprimir el comando (las herramientas de aquí se usan a menudo y en bucle)."""
+    r = subprocess.run([gs.need("ffprobe"), "-v", "error", "-select_streams", "v:0", "-show_entries",
+                        "stream=width,height:format=duration", "-of", "json", str(p)], capture_output=True, text=True)
+    d = json.loads(r.stdout or "{}")
+    st = (d.get("streams") or [{}])[0]
+    return {"w": int(st.get("width", 1920)), "h": int(st.get("height", 1080)),
+            "duration": float((d.get("format") or {}).get("duration", 0) or 0)}
+
+
 def dur_of(p: Path) -> float:
-    return float(gs.probe(p)["duration"])
+    return probe(p)["duration"]
 
 
 def offset_of(p: Path) -> float:
@@ -139,7 +149,7 @@ def cmd_hoja(a) -> None:
     lo = sec(a.desde) or 0.0
     hi = min(d, sec(a.hasta) or d)
     n = max(1, int((hi - lo) / a.paso))
-    info = gs.probe(src)
+    info = probe(src)
     w, h = info["w"], info["h"]
     if a.subs:  # franja de los subtítulos del juego (abajo, centrada)
         crop = f"crop={int(w * 0.57)}:{int(h * 0.075)}:{int(w * 0.215)}:{int(h * 0.868)},scale=560:-1"
@@ -150,7 +160,13 @@ def cmd_hoja(a) -> None:
         cols = a.cols
         fs = 22
     rows = (n + cols - 1) // cols
-    label = (f"%{{eif\\:t+{lo}\\:d}}s  %{{eif\\:(t+{lo + off})/60\\:d}}\\:%{{eif\\:mod(t+{lo + off}\\,60)\\:d\\:2}}")
+    v0 = lo + off
+    if off + hi >= 3600:  # h:mm:ss para los directos largos (antes salía «78:30» en vez de «1:18:30»)
+        reloj = (f"%{{eif\\:(t+{v0})/3600\\:d}}\\:%{{eif\\:mod((t+{v0})/60\\,60)\\:d\\:2}}"
+                 f"\\:%{{eif\\:mod(t+{v0}\\,60)\\:d\\:2}}")
+    else:
+        reloj = f"%{{eif\\:(t+{v0})/60\\:d}}\\:%{{eif\\:mod(t+{v0}\\,60)\\:d\\:2}}"
+    label = f"%{{eif\\:t+{lo}\\:d}}s  {reloj}"
     out = Path(a.salida) if a.salida else src.parent / "hojas" / f"{src.stem}_{int(lo)}-{int(hi)}{'_subs' if a.subs else ''}.png"
     out.parent.mkdir(parents=True, exist_ok=True)
     vf = (f"fps=1/{a.paso},{crop},drawtext=fontfile='{FONT}':text='{label}':x=3:y=3:fontsize={fs}:"
@@ -238,7 +254,7 @@ def cmd_cam(a) -> None:
     face, _, _, entry = gs.load_layout(a.streamer)
     if a.facecam:
         face = (entry.get("facecams") or {}).get(a.facecam) or sys.exit(f"[error] No hay facecam '{a.facecam}'")
-    info = gs.probe(src)
+    info = probe(src)
     f = gs.scale_rect(face, info)
 
     def frames(rate: float, lo: float | None = None, d: float | None = None):

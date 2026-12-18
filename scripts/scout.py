@@ -281,11 +281,24 @@ def comment_signals(comments: list[dict], dur: float, words_by_trigram: dict) ->
         likes = int(c.get("like_count") or 0)
         w = 1 + math.log1p(likes)
         found = False
-        for m in TS_RE.finditer(text):
+        ms = [m for m in TS_RE.finditer(text)]
+        # Comentarios-lista («Momentos antes de la tragedia: 47:12 … 1:18:30 … 3:12:28», IlloJuan #11, 17 dic): sus likes
+        # no son de cada minuto, y el texto entero (con lo que dice de los otros) ensuciaba cada candidato (avisos de
+        # TikTok de otros momentos). Cada minuto pesa w/√n y lleva solo su línea.
+        n = len(ms)
+        for m in ms:
             h, mi, s = int(m.group(1) or 0), int(m.group(2)), int(m.group(3))
             t = h * 3600 + mi * 60 + s
-            if 0 < t <= dur:
-                out.append({"t": t, "w": w, "likes": likes, "text": text.strip(), "kind": "minuto"})
+            if 0 < t <= dur - 5:  # «Doctor: te quedan 7:42:41 horas de vida» es la duración del vídeo, no un momento
+                if n >= 2:
+                    a = text.rfind("\n", 0, m.start()) + 1
+                    b = text.find("\n", m.end())
+                    line = text[a:b if b >= 0 else len(text)].strip()
+                    head = text.strip().split("\n")[0].strip()
+                    txt = f"{line}  [de una lista de {n} minutos: «{head[:60]}»]" if head and head not in line else line
+                    out.append({"t": t, "w": w / math.sqrt(n), "likes": likes, "text": txt, "kind": "lista"})
+                else:
+                    out.append({"t": t, "w": w, "likes": likes, "text": text.strip(), "kind": "minuto"})
                 found = True
         if found or likes < 2:
             continue
@@ -422,7 +435,7 @@ TIKTOK_RIESGOS = {
                           "sacrificio", "degoll"],
     "susto": ["[grito]", "susto", "me cago de miedo", "jumpscare", "que miedo"],
     "suspense de muerte": ["muerte segura", "colgando", "precipicio", "se va a caer"],
-    "drogas": ["coca", "droga", "porro", "marihuana", "setitas"],
+    "drogas": ["coca$", "cocaina", "droga", "porro", "marihuana", "setitas"],  # coca$: palabra entera («cocazo» = golpe en la cabeza)
 }
 
 
@@ -431,7 +444,8 @@ def tiktok_riesgo(text: str) -> list[str]:
     t = " " + norm(text) + " "
     out = []
     for k, ws in TIKTOK_RIESGOS.items():
-        hit = sorted({w for w in ws if re.search(r"(?<![a-z0-9])" + re.escape(norm(w)), t)})
+        hit = sorted({w.rstrip("$") for w in ws
+                      if re.search(r"(?<![a-z0-9])" + re.escape(norm(w.rstrip("$"))) + (r"(?![a-z])" if w.endswith("$") else ""), t)})
         if hit:
             out.append(f"{k} ({', '.join(hit[:3])})")
     return out
@@ -624,7 +638,7 @@ def scout_one(url: str, a: argparse.Namespace, hint: str | None = None) -> tuple
     cands = []
     for w in picked:
         c = (w["a"] + w["b"]) / 2
-        s, e, why = boundaries(words, c, dur, [x["t"] for x in csig if x["kind"] == "minuto"])
+        s, e, why = boundaries(words, c, dur, [x["t"] for x in csig if x["kind"] in ("minuto", "lista")])
         if s < INTRO_SECS:
             why += " · avance del editor (suele repetirse más adelante)"
         # arcos que se pisan más de la mitad con uno mejor puntuado: es el mismo momento

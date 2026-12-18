@@ -29,7 +29,7 @@ GTA 6 salió hace ~4 semanas. Ya no basta con «el juego es increíble»: eso fu
 - **Nuestros datos:** en TikTok, sus versiones largas (68–75 s) fueron lo mejor del canal: excavadora 14 mil, «cadáver» en el maletero 12 mil, carrera 8,3 mil en <1 día (me gusta 7–9 %). Tres de nuestros cuatro mejores TikToks son suyos. Grita poco (1,1 subidas/10 s frente a 1,9 de Rubius): no hace falta un grito para que funcione.
 - **Qué funciona de él:** historias con planteamiento largo y remate seco (el «poquito» de la excavadora, el coche denunciado con alguien en el maletero), su forma de narrar con ironía, las canciones (Ariana Grande «es cine» 21 mil), discutir con el chat («se niega a mirar el chat» 24 mil) y **sus opiniones sobre GTA 6** (GOTY, «sobrevalorado»: 26–71 mil).
 - **Cuidado:** directos de 6–8 h → leer la transcripción entera y los comentarios con minuto, que crecen con los días (`scout.py --refrescar`). En sus directos el chat de YouTube no existe (son resubidos): mandan comentarios y heatmap.
-- **Pendiente:** #10 y #11 (el easter egg «de la historia»), #8 y la recopilación de 57 min.
+- **Pendiente:** #10, #8 y la recopilación de 57 min. **Cada «GTA VI #N» es el mismo directo que el «Día N» de Paconi**: mirar antes qué está cortado (el #11 = Día 11).
 
 ## 3. DaniRep (el que más vistas da)
 
@@ -67,7 +67,7 @@ GTA 6 salió hace ~4 semanas. Ya no basta con «el juego es increíble»: eso fu
 
 | Streamer | Vídeo | Vistas | Por qué |
 |---|---|---:|---|
-| IlloJuan | Grand Theft Auto VI #11 «El mejor easter egg de la historia» (7 h 42) | 679 mil | El más nuevo (14 dic); el título promete un easter egg |
+| ~~IlloJuan~~ | ~~Grand Theft Auto VI #11~~ (hecho el 17 dic: serie «el easter egg maldito») | 679 mil | Era el mismo directo que el «Día 11» de Paconi: el easter egg (portal a Vice City) ya estaba cortado |
 | IlloJuan | Grand Theft Auto VI #10 «Reencuentros increíbles» (5 h 48) | 752 mil | — |
 | IlloJuan | «What happens when an UNHINGED guy plays GTA 6?» (57 min, editado) | 995 mil | Recopilación ya filtrada: rápida de recortar |
 | IlloJuan (Paconi) | Días 8, 9 y 10 (50–60 min) | 103–210 mil | Recopilaciones; cam `--facecam paconi` |

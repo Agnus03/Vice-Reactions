@@ -27,6 +27,7 @@ Para procesarlos: `python scripts/scout.py --pendientes`, o pídemelo en una ses
 ## Speed
 
 ## IlloJuan
+- [x] https://www.youtube.com/watch?v=O5ZOlFbiPOs → `creadores/illojuan/fuentes/O5ZOlFbiPOs/momentos.md` (GTA VI #11, 7 h 42; es el mismo directo que el «Día 11» de Paconi, ya cortado; cookies de Opera GX; serie de 2: il_easter_maldito_p1/p2; reserva: «9 de 12 / Bostero, moriste en Madrid»)
 - [x] https://www.youtube.com/watch?v=Iv5554I-7eg → `creadores/illojuan/fuentes/Iv5554I-7eg/momentos.md` (+18: cookies de Opera GX; shorts: il_borra_gta6, il_billar_radio)
 - [x] https://www.youtube.com/watch?v=CVw3rkHNZ2M → `creadores/illojuan/fuentes/CVw3rkHNZ2M/momentos.md` (GTA VI #9, 6 h; bloqueo "no eres un bot": cookies de Opera GX; revisado entero: transcripción, 357 comentarios y 16 previas; shorts: il_cadaver_maletero, il_inventor_rodilla, il_carrera_hospital, il_excavadora_poquito)
 - [x] https://www.youtube.com/watch?v=zdx7kYockOA → `creadores/illojuan/fuentes/zdx7kYockOA/momentos.md` (recopilación "Día 11" de Paconi Ediciones, 53 min; cam `--facecam paconi`; shorts: il_helicoptero_camioneta, il_portal_vicecity, il_leviatan, il_ritual_lucia; descartado el Domestobot: remate flojo y referencia de nicho)

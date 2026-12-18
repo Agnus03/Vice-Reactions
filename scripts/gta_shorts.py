@@ -1424,7 +1424,7 @@ def main() -> None:
     r.add_argument("--source", help="URL del vídeo original (se añade a la descripción como crédito)")
     r.add_argument("--category", default="momentos",
                    choices=["npc", "momentos", "radio", "censurado", "misiones", "glitch", "glitches",
-                            "primeras-impresiones"],
+                            "primeras-impresiones", "opinion", "fallo", "recopilacion"],
                    help="mismas categorías que scripts/scout.py ('glitches' se mantiene por compatibilidad)")
     r.set_defaults(func=cmd_render)
 

@@ -7,7 +7,7 @@ description: Reglas y checklist de retención para shorts de clips de streamers 
 
 Objetivo: que el espectador no deslice en el primer segundo y llegue al final, o lo repita.
 
-**Lee primero `SKILLS_GTA6_SHORTS.md` (manual vigente del canal, §1 Reglas y §2 Resultados)** y después `aprendizaje/patrones.md`, que guarda la evidencia de cada regla. Los dos mandan sobre lo genérico de esta skill.
+**Lee primero `SKILLS_GTA6_SHORTS.md` (manual vigente del canal, §1 Reglas y §2 Resultados)** y después `aprendizaje/patrones.md`, que guarda la evidencia de cada regla. Los dos mandan sobre lo genérico de esta skill. Antes de elegir momentos de un streamer, lee su apartado en `aprendizaje/estudio_streamers.md` (qué le funciona, qué no y qué formatos rinden ahora).
 
 **Principio: calidad antes que cantidad, y clickbait real.** Mejor 3 shorts buenos que 12 flojos. Lo primero son las historias sueltas de ≤60 s; las partes solo cuando de verdad hacen falta. La intriga y la exageración valen (el Uber, el más visto, usa "…Y PASÓ ESTO"), pero lo que se insinúa tiene que pasar en el clip.
 
@@ -21,8 +21,15 @@ Objetivo: que el espectador no deslice en el primer segundo y llegue al final, o
 - **Prioridad: `suelta`.** Uber y excavadora, las dos sueltas, fueron los más vistos en TikTok el 6 de diciembre; las partes rindieron menos. Un arco `larga` se recorta a ≤60 s salvo que tenga 2 o más remates propios.
 - El minuto que cita la gente suele ser el inicio del remate: **el corte termina después** (≥8 s), nunca antes.
 - El avance del editor (primeros ~45 s) repite escenas posteriores: úsalo solo como pista.
-- No te quedes solo con el top del scout. Los comentarios no ven todo: el clímax de "6 estrellas" no tenía ninguno. Lee también la transcripción.
-- Categorías del canal: `npc`, `glitch`, `radio`, `censurado` (+18), `misiones`, `primeras-impresiones`, `momentos`.
+- No te quedes solo con el top del scout. Los comentarios no ven todo: el clímax de "6 estrellas" no tenía ninguno. Lee también la transcripción entera (`transcripcion.txt`) y mira con `clip.py hoja` los **picos del heatmap sin candidato** que lista `momentos.md`: en Auron #9 y #10 el momento del título y el máximo del heatmap salieron de ahí.
+- **Cinco tipos de clip que buscar en cada vídeo** (`aprendizaje/estudio_streamers.md` §1):
+  1. **Historia** (planteamiento → remate → reacción): lo de siempre; las largas de IlloJuan son lo mejor del canal en TikTok.
+  2. **Opinión** sobre GTA 6 (sección «Opiniones sobre el juego» del scout): la frase polémica entre comillas en el gancho. Es lo que más rinde ahora de los tres y da comentarios.
+  3. **Fallo con remate inmediato** (10–25 s): el golpe se ve y la reacción llega en ≤2 s.
+  4. **Detalle o easter egg** que el streamer descubre (QR del FBI, el alien).
+  5. **Recopilación** de varios streamers por tema, numerada (formato «mismo momento, 3 streamers» o «Streamers que…, parte n»).
+- **Antes de cortar, mira si ya está subido**: búsqueda de YouTube con el filtro Shorts («<streamer> gta 6»). Cada vídeo nuevo tiene 5–15 canales recortándolo en 24–48 h: si el momento ya está, elige otro o cuéntalo distinto (la historia entera, otro gancho, con otros streamers). Prioriza el vídeo más nuevo de cada streamer (`clip.py novedades`).
+- Categorías del canal: `npc`, `glitch`, `radio`, `censurado` (+18), `misiones`, `primeras-impresiones`, `momentos`, `opinion` (el streamer opina de GTA 6), `fallo` (golpe con remate inmediato) y `recopilacion` (varios streamers por tema).
 - **Filtro TikTok (11 dic):** mira la columna **TikTok ⚠** del scout y el semáforo de `SKILLS_GTA6_SHORTS.md` §1 «Normas de TikTok». Rojo (no va a TikTok o se recorta lo que lo provoca): cuerpo o sexo como tema o como plano (tanga, culos, ropa interior, insinuación sexual) e insultos sexuales como frase clave. La violencia (tiros, caídas, accidentes, ejecuciones, sangre, sustos) es la esencia de GTA y se hace igual, cuidando el montaje: el primer segundo y el final son la reacción del streamer, no la sangre ni el susto.
 
 ## 2. Checklist antes de renderizar
@@ -30,7 +37,8 @@ Objetivo: que el espectador no deslice en el primer segundo y llegue al final, o
 2. **Gancho de texto**: máximo 28 caracteres por línea y 2 líneas, en MAYÚSCULAS. Plantea la situación sin destripar el remate y tiene que cumplirse dentro del clip. Dura 4,5 s (por defecto en el render; mediana de los virales de GTA VI). Si es un POV o una etiqueta, puede ir fijo todo el vídeo.
 3. **Voz en ≤1 s y situación planteada en ≤3 s** ([ref 12/15], [ref 11/15]). Lo ideal es empezar en la frase con la que el streamer anuncia algo ("me pasa algo…", "¿qué pasa si…?").
 4. **Nunca más de ~4 s sin algo nuevo en el contenido** (una frase o una acción). Quita el aire muerto con `--keep`, pero no cortes por cortar: las referencias apenas cortan (0,34 cortes/10 s) y manda la toma continua de la reacción.
-5. **Remate dentro y reacción completa**: termina ≤2–3 s después de que empiece la última frase citable ([ref 11/14]). No cortes ninguna palabra: comprueba los tiempos en el `.vtt` o el `.ass`.
+5. **Remate dentro y reacción completa**: termina ≤2–3 s después de que empiece la última frase citable ([ref 11/14]). No cortes ninguna palabra: comprueba los tiempos con `clip.py texto … --palabras` o Whisper (`clip.py whisper`). **Mira el remate a 4 fps** antes de titular: lo que cree el streamer no siempre es lo que pasa.
+   - **Ni muy corto ni a medias (usuario, 15 dic):** un clip de 19 s se descartó por corto («métele chicha») y uno de 57 s por acabar en «y me llama Lucía» sin enseñar por qué le perseguían. Pregúntate: ¿se entiende el porqué? ¿La última frase cierra algo o abre otra cosa?
 6. **Final**: si es una serie, en suspense con "SIGUE EN LA PARTE n". Si es suelto, en el clímax de la reacción o en bucle (el último plano enlaza con el primero).
 7. **Duración, por red (9 dic)**: la normal para YouTube, de ≤45 s (mejor 10–35, nunca más de 60). Si la historia da para ello sin relleno, una versión `--larga` de 61–75 s para TikTok, Instagram y Facebook (TikTok solo paga vídeos de más de 1 min). Nunca dividir para alargar.
 8. **Subtítulos revisados** con `fix-subs`: nombres propios, jerga y tacos censurados.

@@ -1,5 +1,5 @@
 {
-  "_nota": "Coordenadas en píxeles sobre la fuente 1920x1080: x, y, ancho, alto. Calibrar con un clip real de cada streamer. 'canales': nombres o @ de sus canales (YouTube, Twitch, Kick) para que scout.py sepa de quién es cada enlace y lo guarde en creadores/<clave>/.",
+  "_nota": "Coordenadas en píxeles sobre la fuente 1920x1080: x, y, ancho, alto. Calibrar con un clip real de cada streamer. 'canales': nombres o @ de sus canales (YouTube, Twitch, Kick) para que scout.py sepa de quién es cada enlace y lo guarde en creadores/<clave>/. 'youtube': @ del canal (o lista) de donde salen sus vídeos de GTA, para `scripts/clip.py novedades`.",
   "default": {
     "facecam": {
       "x": 1440,
@@ -54,7 +54,8 @@
         "w": 420,
         "h": 250
       }
-    }
+    },
+    "youtube": "@elrubius"
   },
   "danirep": {
     "handle": "@TheDaniRep",
@@ -76,7 +77,8 @@
       "w": 911,
       "h": 1080
     },
-    "_fuente": "vídeos editados de YouTube (GTA 6, 11 dic): cam grande arriba a la izquierda con marco navideño (x 10–540, y 10–380); el juego se recorta algo a la derecha del centro para no pillar el marco. Comprobado con un fotograma 1080p (sec_01495_01825 de LKvtVN-WMxs)."
+    "_fuente": "vídeos editados de YouTube (GTA 6, 11 dic): cam grande arriba a la izquierda con marco navideño (x 10–540, y 10–380); el juego se recorta algo a la derecha del centro para no pillar el marco. Comprobado con un fotograma 1080p (sec_01495_01825 de LKvtVN-WMxs).",
+    "youtube": "@TheDaniRep"
   },
   "westcol": {
     "handle": "@westcol",
@@ -119,7 +121,8 @@
         "h": 225
       }
     },
-    "_fuente": "directo de YouTube (GTA 6 día 1): cam a la izquierda a media altura; en cinemáticas y en el club, arriba a la izquierda (--facecam arriba)"
+    "_fuente": "directo de YouTube (GTA 6 día 1): cam a la izquierda a media altura; en cinemáticas y en el club, arriba a la izquierda (--facecam arriba)",
+    "youtube": "@DjMaRiiO"
   },
   "speed": {
     "handle": "@IShowSpeed",
@@ -169,7 +172,11 @@
         "w": 296,
         "h": 175
       }
-    }
+    },
+    "youtube": [
+      "@IlloJuan_",
+      "@paconiediciones"
+    ]
   },
   "vegetta777": {
     "handle": "@vegetta777",
@@ -190,7 +197,8 @@
       "y": 0,
       "w": 911,
       "h": 1080
-    }
+    },
+    "youtube": "@vegetta777"
   },
   "auronplay": {
     "handle": "@auronplay",
@@ -220,6 +228,7 @@
         "w": 640,
         "h": 379
       }
-    }
+    },
+    "youtube": "@auron"
   }
 }

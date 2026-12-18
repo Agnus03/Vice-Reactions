@@ -64,6 +64,13 @@ CATEGORIES = {
     "primeras-impresiones": ["grafic", "que bonito", "modelad", "realista", "nunca", "detalle", "que pasada",
                              "iluminacion", "nubes", "fisicas", "mira esto", "que guapo", "barbaridad", "juego nuevo"],
 }
+# Opinión del streamer sobre el juego (estudio del 17 dic: es lo que más rinde de IlloJuan, Auron y DaniRep a 4 semanas
+# del lanzamiento: GOTY, «¿13 años para esto?», GTA 5 vs GTA 6, FPS). Cada una cuenta una vez por ventana.
+OPINION = ["rockstar", "gta 5", "gta v ", "gta cinco", "goty", "juego del ano", "game awards", "fps", "13 anos",
+           "trece anos", "sobrevalorad", "decepcion", "me decepciona", "me parece", "injugable", "graficos", "fisicas",
+           "conduccion", "red dead", "rdr", "en pc", "parche", "bug", "mejor juego", "peor juego", "obra maestra",
+           "critica", "opinion", "lo mejor del juego", "lo peor", "no me gusta", "me encanta este juego", "realista"]
+
 STOP = set("el la los las un una unos unas y o a de del en que es por con para no se me te le lo al mi tu su "
            "eso esto este esta ya muy mas pero como si yo tu".split())
 
@@ -720,6 +727,66 @@ def scout_one(url: str, a: argparse.Namespace, hint: str | None = None) -> tuple
             L.append(f"- **{mmss(t)}** ({v:.0%} del pico máximo) · 📢 {' | '.join(chat_top(chat, t))} · "
                      f"🎙️ «{window_text(words, t - 20, t + 5)[:200]}»")
         L.append("")
+    # Comentarios más votados (con y sin minuto): dicen qué recuerda la gente y a veces describen el momento
+    # sin citar el minuto («qué tremendo troleo el de Juan», 151 likes → 39:42).
+    tops = sorted(comments, key=lambda c: -(c.get("like_count") or 0))[:8]
+    if tops:
+        L += ["## Comentarios más votados", ""]
+        for c in tops:
+            L.append(f"- ({c.get('like_count') or 0} likes) {(c.get('text') or '').replace(chr(10), ' ')[:180]}")
+        L.append("")
+    # Picos del heatmap que el scout no ha elegido: en Auron #9 y #10 (14 dic) el momento del título y el máximo
+    # del heatmap no salían arriba y fueron dos de los mejores shorts. Se miran SIEMPRE con una hoja de fotogramas.
+    hpeaks = []
+    for i, (hs, he, hv) in enumerate(heat):
+        prev_v = heat[i - 1][2] if i else -1
+        next_v = heat[i + 1][2] if i + 1 < len(heat) else -1
+        mid = (hs + he) / 2
+        if hv >= 0.5 and hv >= prev_v and hv >= next_v and mid > INTRO_SECS \
+                and not any(c["start"] - 10 <= mid <= c["end"] + 10 for c in cands):
+            hpeaks.append((mid, hv))
+    hpeaks = sorted(hpeaks, key=lambda x: -x[1])[:6]
+    if hpeaks:
+        L += ["## Picos del heatmap que no están arriba", "",
+              "La gente rebobina aquí, pero no hay comentarios ni gritos que lo delaten: suele ser algo visual (un easter "
+              "egg, un atropello, una cinemática). Mirar con `python scripts/clip.py hoja` antes de descartarlo.", ""]
+        for t, v in sorted(hpeaks):
+            L.append(f"- **{mmss(t)}** (heatmap {v:.2f}) · 🎙️ «{window_text(words, t - 20, t + 8)[:220]}»")
+        L.append("")
+    # Opiniones sobre el juego: ventanas de 30 s con varias palabras de OPINION (distintas)
+    ops = []
+    if words:
+        for a0 in range(0, int(dur), 10):
+            tx = " " + norm(window_text(words, a0, a0 + 30)) + " "
+            hit = [k for k in OPINION if k in tx]
+            if len(hit) >= 3:
+                ops.append((len(hit), a0, hit))
+        chosen = []
+        for n, a0, hit in sorted(ops, key=lambda x: -x[0]):
+            if all(abs(a0 - b0) >= 60 for _, b0, _ in chosen):
+                chosen.append((n, a0, hit))
+            if len(chosen) >= 5:
+                break
+        ops = sorted(chosen, key=lambda x: x[1])
+    if ops:
+        L += ["## Opiniones sobre el juego", "",
+              "El streamer habla del juego (Rockstar, GTA 5, FPS, GOTY…). Es lo que más rinde ahora en Shorts "
+              "(`aprendizaje/estudio_streamers.md` §1): una frase polémica con algo de juego detrás → `--category opinion`.", ""]
+        for n, a0, hit in ops:
+            L.append(f"- **{mmss(a0)}–{mmss(a0 + 30)}** ({', '.join(hit[:5])}) · 🎙️ «{window_text(words, a0, a0 + 30)[:240]}»")
+        L.append("")
+    # Transcripción entera en bloques de 10 s: la regla es leerla toda (el scout no ve lo visual)
+    if words:
+        blk, cur, t0 = [], [], None
+        for s0, _, w0 in words:
+            if t0 is None or s0 - t0 >= 10:
+                if cur:
+                    blk.append(f"{mmss(t0)}  {' '.join(cur)}")
+                cur, t0 = [], s0
+            cur.append(w0)
+        if cur:
+            blk.append(f"{mmss(t0)}  {' '.join(cur)}")
+        (out / "transcripcion.txt").write_text("\n".join(blk) + "\n", encoding="utf-8")
     # un tramo por candidato elegido (±8 s), fusionando los que se solapan: nada de bajar de más
     top = merge_ranges([(c["start"], c["end"]) for c in cands], 8, dur)
     secs = " ".join(f'--download-sections "*{mmss(x)}-{mmss(y)}"' for x, y in top)
@@ -728,9 +795,16 @@ def scout_one(url: str, a: argparse.Namespace, hint: str | None = None) -> tuple
           f'-f "bv*[height<=1080][fps>50]+ba/bv*[height<=1080]+ba" --merge-output-format mp4 {secs} '
           # INICIO_FIN en el nombre: yt-dlp empieza en el fotograma clave anterior (con AV1/VP9, varios segundos
           # antes) y gta_shorts.py calcula el inicio real como FIN − duración (section_start).
-          f'-o "{gs.rel_path(out)}/sec_%(section_start)05d_%(section_end)05d.%(ext)s" "{url}"', "```", "",
-          "Siguiente paso: revisar cada candidato con la skill `enganche` (gancho, primer plano, remate, partes) "
-          "antes de renderizar."]
+          f'-o "{gs.rel_path(out)}/sec_%(section_start)05d_%(section_end)05d.%(ext)s" "{url}"', "```", ""]
+    rev = merge_ranges([(t - 35, t + 20) for t, _ in hpeaks] + [(a0 - 5, a0 + 40) for _, a0, _ in ops], 0, dur)
+    if rev:
+        secs2 = " ".join(f'--download-sections "*{mmss(x)}-{mmss(y)}"' for x, y in rev)
+        L += ["Para revisar también los picos del heatmap y las opiniones:", "", "```bash",
+              f'yt-dlp {" ".join(chr(34) + x + chr(34) if " " in x else x for x in YTDLP_EXTRA)} '
+              f'-f "bv*[height<=1080][fps>50]+ba/bv*[height<=1080]+ba" --merge-output-format mp4 {secs2} '
+              f'-o "{gs.rel_path(out)}/sec_%(section_start)05d_%(section_end)05d.%(ext)s" "{url}"', "```", ""]
+    L += [f"Transcripción entera: `{gs.rel_path(out)}/transcripcion.txt` (bloques de 10 s). "
+          "Siguiente paso: la guía `aprendizaje/de_enlace_a_clips.md` y la skill `enganche` antes de renderizar."]
     (out / "momentos.md").write_text("\n".join(L) + "\n", encoding="utf-8")
     print(f"[ok] {out / 'momentos.md'}  ({len(cands)} candidatos)")
     for c in cands[:10]:
@@ -739,6 +813,10 @@ def scout_one(url: str, a: argparse.Namespace, hint: str | None = None) -> tuple
               f"{('  ⚠TikTok: ' + ', '.join(x.split(' (')[0] for x in c['tiktok'])) if c['tiktok'] else ''}")
     for t, v in extra_peaks:
         print(f"   + {mmss(t)}  pico del chat {v:.0%}: {' | '.join(chat_top(chat, t)[:3])}")
+    for t, v in sorted(hpeaks):
+        print(f"   + {mmss(t)}  pico del heatmap {v:.2f} sin candidato (mirar la imagen)")
+    for n, a0, hit in ops:
+        print(f"   + {mmss(a0)}  opinión sobre el juego ({', '.join(hit[:3])})")
     return author, out
 
 

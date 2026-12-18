@@ -12,21 +12,30 @@ Requisitos: `ffmpeg`/`ffprobe` y Python 3.10+ en el PATH. Opcional: `pip install
 ## Flujo
 
 0. **Explorar momentos ANTES de descargar.** Los enlaces llegan a `ENLACES.md` (por autor). Ejecuta `python scripts/scout.py --pendientes` (o `scout.py "<URL>"`) → `creadores/<autor>/fuentes/<id>/momentos.md`; el autor se detecta por el canal (`canales` en `streamers.json`). Lista los candidatos con su puntuación (comentarios con minuto y sus likes, heatmap, reacciones, risas, repeticiones), la categoría, el arco sugerido y el comando para bajar solo esos tramos. Aplica la skill **`enganche`** (checklist, ganchos, partes) y las reglas de `aprendizaje/patrones.md` a cada candidato. Con las secciones ya descargadas, se afina con `--media ARCHIVO@SEGUNDO --streamer X`.
+   - **Guía paso a paso según el tipo de enlace: `aprendizaje/de_enlace_a_clips.md`.** Qué rinde de cada streamer: `aprendizaje/estudio_streamers.md`.
+   - «Lo último de X» o «busca vídeos nuevos»: `python scripts/clip.py novedades [--streamer X]` lista sus vídeos de GTA recientes y marca los ya hechos.
+   - `momentos.md` trae además: **comentarios más votados**, **picos del heatmap sin candidato** (mirarlos siempre: en Auron fueron dos de los mejores shorts), **opiniones sobre el juego** y un segundo comando de descarga para revisarlos. La transcripción entera queda en `transcripcion.txt` (bloques de 10 s): léela toda.
 1. **Conseguir la fuente** en `creadores/<autor>/fuentes/<id>/`. YouTube suele limitar la descarga completa a ~160 KB/s (un vídeo de 30 min tarda casi una hora), así que:
    - Primero, solo los subtítulos automáticos, para leer la transcripción y elegir momentos (frases como "no me jodas", "¿qué haces?", "seis estrellas", risas):
      `yt-dlp --skip-download --write-auto-subs --sub-langs es --sub-format vtt -o "<carpeta>/subs.%(ext)s" <URL>`
    - Después, solo los tramos elegidos (el comando está al final de `momentos.md`: un tramo por candidato, ±8 s):
-     `yt-dlp -f "bv*[height<=1080][fps>50]+ba/bv*[height<=1080]+ba" --merge-output-format mp4 --download-sections "*08:26-09:06" --download-sections "*23:00-23:45" -o "creadores/<autor>/fuentes/<id>/sec_%(section_start)04d.%(ext)s" <URL>`
+     `yt-dlp -f "bv*[height<=1080][fps>50]+ba/bv*[height<=1080]+ba" --merge-output-format mp4 --download-sections "*08:26-09:06" --download-sections "*23:00-23:45" -o "creadores/<autor>/fuentes/<id>/sec_%(section_start)05d_%(section_end)05d.%(ext)s" <URL>` (los números son **segundos** del vídeo: `sec_02660_02915` = 44:20–48:35)
    - Intenta primero 60 fps. Si la fuente no lo tiene, la salida queda a 30 fps salvo que uses `--interp`.
-   - Para elegir los puntos de corte, haz una hoja de contacto a 1 fps (`fps=1,scale=240:-1,drawtext=...%{eif\:t\:d}...,tile=8x7`) y mírala con Read.
+   - «Sign in to confirm you're not a bot»: con el permiso del usuario y Opera GX cerrado del todo, `--cookies-from-browser "opera:C:/Users/andre/AppData/Roaming/Opera Software/Opera GX Stable"` (scout y yt-dlp). Bajar todo en una tanda.
+   - Para elegir los puntos de corte: `python scripts/clip.py hoja SEC.mp4 --desde 170 --hasta 240 [--paso 1]` (etiqueta con el segundo del archivo y el minuto del vídeo) y mírala con Read. `--subs` recorta solo la franja de subtítulos del juego para leer a los NPC. Palabra a palabra: `python scripts/clip.py texto <carpeta> --desde 47:00 --hasta 48:20 --palabras`.
 2. **Calibrar** (una vez por streamer o cuando cambie su overlay):
    `python scripts/gta_shorts.py calibrate creadores/<autor>/fuentes/<id>/X.mp4 --streamer elrubius --at 00:10:00`
    Abre el PNG `creadores/<streamer>/calibrate_<streamer>.png`. Con la herramienta Read puedes verlo y proponer coordenadas.
    Escribe `facecam` y `gameplay` en `streamers.json` sobre una referencia de 1920x1080 (el script reescala a otras resoluciones). Proporciones ideales: facecam ≈1.69 (ancho/alto) y gameplay ≈0.84. Repite hasta que encajen.
+   - **Cam ampliada por el editor** (Auron, Paconi): `python scripts/clip.py cam SEC.mp4 --streamer X` sugiere `--cam-umbral` y lista los planos que se mostrarán completos; compruébalos con `clip.py hoja`. Para la cara grande en un plano ampliado: posición con nombre en `facecams` + `--cam-tramo nombre=A-B`.
+   - **Cam muy pequeña en origen** (<~350 px, Auron): se pixela al estirarla; `--cam-escala 0.65` la pone al 65 % sobre su copia desenfocada (solo si el usuario lo pide).
+   - **Rótulos del directo encima del juego** (sorteos, alertas): `--game X,Y,W,H` sin esa franja (Auron #7: `--game 504,34,911,1046`).
 3. **Elegir el momento**: no hay duración fija, **manda la historia**. Cada vídeo tiene que contar un arco completo: planteamiento, remate y reacción. Nunca cortes justo antes del remate.
    - Empieza en la frase que plantea la situación ("Pídete un taxi", "¿Qué pasa si entro con un arma?") y nunca con una intro.
    - **Primero, recortar a ≤60 s.** Solo si la historia no cabe sin perder el remate **y** tiene varios remates propios se divide en partes (`--part 1 --parts 3`, máximo 3), cada una con su mini-remate y terminando en suspense. Nunca dividir para alargar ni para sacar más vídeos: las partes rindieron menos que los sueltos (TikTok, 6 dic). Motivo del límite: en YouTube, un Short de más de 1 min con una reclamación de Content ID se bloquea en todo el mundo.
    - Quita el "aire muerto" (silencios, recorridos sin nada) con `--keep` para cortes en salto y mantener el ritmo.
+   - **Dos momentos en tramos distintos** (planteamiento a las 1:25, remate a las 12:33): `python scripts/clip.py juntar <carpeta>/junta_X.mkv SEC_A.mp4@5-20 SEC_B.mp4@310-375` crea el archivo y su `.vtt`; render con `--subs-vtt junta_X.vtt --vtt-offset 0` y un solo corte en `--keep`. El gancho explica el salto («11 MINUTOS DESPUÉS»).
+   - **El remate se comprueba en la imagen a 4 fps** antes de escribir el título: el streamer puede creer algo que no pasó («aunque la haya matado»: fue otro coche).
 4. **Renderizar**:
    ```
    python scripts/gta_shorts.py render creadores/<autor>/fuentes/<id>/X.mp4 --streamer elrubius \
@@ -41,6 +50,8 @@ Requisitos: `ffmpeg`/`ffprobe` y Python 3.10+ en el PATH. Opcional: `pip install
    - `ffprobe -v error -show_entries stream=width,height,r_frame_rate -of csv=p=0 creadores/<autor>/cola/<name>.mp4` debe dar 1080x1920 y 60/1 (o la fps nativa).
    - `ffmpeg -i creadores/<autor>/cola/<name>.mp4 -af ebur128 -f null -` debe dar I ≈ −16 LUFS y LRA parecido al del original (si baja mucho, algo está comprimiendo la reacción).
    - Que la promesa del título se vea en el segundo `--promesa`.
+   - Subtítulos: `python scripts/clip.py whisper creadores/<autor>/cola/<name>.mp4 --desde 10 --hasta 20` dice lo que se oye de verdad; corrige con `fix-subs` (el VTT confunde palabras y deja `***` donde YouTube tapó un taco).
+   - Hoja del short terminado (`clip.py hoja … --paso 3`): la cara en el primer fotograma, ningún plano con la cortina en vez de la cara, el final con «SIGUE EN LA PARTE n» si es una serie.
    - Que el usuario lo vea en mpv/VLC: la cara completa, el HUD legible y la censura cubriendo todo.
 
 6. **Publicar** (`scripts/publish.py`, APIs oficiales de las 4 redes; conexión con `scripts/auth.py`, guía en `secrets/LEEME.md`):
@@ -88,6 +99,7 @@ Requisitos: `ffmpeg`/`ffprobe` y Python 3.10+ en el PATH. Opcional: `pip install
 | `--cpu` / `--cq 21` | Por defecto codifica con NVENC (GPU) a cq 21, con techo de 10 Mbps. `--cpu` usa libx264. `--nvenc` ya no hace falta (se acepta por compatibilidad) |
 | `--facecam arriba` / `--cam-tramo izquierda=6.4-11.4` | La cam cambia de sitio en algunos directos (DjMaRiiO: a la izquierda en juego, arriba en cinemáticas y en el club). Posiciones con nombre en `facecams` de `streamers.json`. `--cam-tramo` cambia la cam solo en esos tramos (línea final, como `--censor`) |
 | `--cam-umbral 30` / `--completo 8.6-21` | Recopilaciones editadas (Paconi): el editor amplía la cam y la detección de planos sin cam no lo ve. `--cam-umbral` baja el umbral (por defecto 4× la mediana, mín. 25); `--completo` fuerza el fotograma completo en esos tramos (línea final) |
+| `--cam-escala 0.65` | Cam muy pequeña en origen (Auron, ~300 px): ocupa ese ancho de la franja, limpia (`hqdn3d`) y enfocada (`cas`), centrada sobre su copia desenfocada. También como `cam_escala` en `streamers.json` (afecta a todos sus shorts) |
 | `--imagen RUTA@INICIO-FIN@TEXTO` | Foto "editada" (pegatina redonda con borde blanco y rótulo amarillo) arriba a la derecha del gameplay cuando se nombra a alguien. La foto la da el usuario o se descarga con su permiso |
 | `--descripcion "…"` | Frase con lo que pasa y una cita del streamer; va en la descripción tras el título |
 | `--promesa SEG` | Segundo del short en el que se ve lo que promete el título. Se guarda en `shorts.jsonl` y avisa si cae fuera del clip |

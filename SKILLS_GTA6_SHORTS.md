@@ -5,9 +5,11 @@ Canal **Vice Reactions** (`@vice_reactions`) en YouTube, TikTok, Instagram y Fac
 **Este es el manual vigente: lo aprendido manda aquí.** Orden de lectura antes de hacer shorts:
 1. este manual;
 2. la skill `enganche` (checklist de cada short);
-3. la skill `gta-shorts` (comandos y opciones).
+3. la skill `gta-shorts` (comandos y opciones);
+4. `aprendizaje/estudio_streamers.md`: qué sacar de cada streamer (IlloJuan, DaniRep, Auron), qué formatos rinden ahora en los Shorts de GTA 6 y sus vídeos pendientes.
+5. `aprendizaje/de_enlace_a_clips.md`: guía paso a paso desde que llega un enlace (según su tipo) hasta la cola, con `scripts/clip.py` (texto, hojas, Whisper, unir tramos, cam, novedades) y los problemas conocidos.
 
-`aprendizaje/patrones.md` guarda la evidencia de cada regla y su historial. Última actualización: **6 dic 2026**.
+`aprendizaje/patrones.md` guarda la evidencia de cada regla y su historial. Última actualización: **17 dic 2026**.
 
 ---
 
@@ -129,6 +131,7 @@ Detalle en `aprendizaje/metricas/`. Cada tanda nueva se apunta aquí y en `apren
 2. **Explorar sin descargar el vídeo:** `python scripts/scout.py --pendientes` → `creadores/<autor>/fuentes/<id>/momentos.md`.
    - Lee los subtítulos automáticos, los comentarios con minuto y el heatmap de YouTube.
    - Guarda los metadatos y comentarios en `info.json`, así que repetir no vuelve a pedirlos (`--refrescar` lo fuerza).
+   - Desde el 17 dic también lista los **comentarios más votados**, los **picos del heatmap sin candidato** y las **opiniones sobre el juego**, y guarda `transcripcion.txt` (bloques de 10 s). Herramientas para el resto: `scripts/clip.py` (ver `aprendizaje/de_enlace_a_clips.md`).
    - **Los comentarios con minuto crecen con los días:** en el directo de IlloJuan `CVw3rkHNZ2M` había 24 el 8 dic y 72 el 12 dic. Si un vídeo se analizó recién subido, merece un `--refrescar` días después.
    - **Chat del directo (12 dic):** si el vídeo fue un directo en YouTube (DjMaRiiO, Vegetta), lee también el chat repetido y puntúa los picos de asombro, risas y mensajes (señal `Ch`). Al final de `momentos.md` sale **"Picos del chat que no están arriba"**: momentos que casi nadie citó en los comentarios, con lo que escribía la gente. Mirar 20–30 s antes del pico.
      - Tarda ≈1,5 min por hora de directo y se guarda en `chat.json` (solo cuentas y frases, sin nombres). `--sin-chat` lo salta.

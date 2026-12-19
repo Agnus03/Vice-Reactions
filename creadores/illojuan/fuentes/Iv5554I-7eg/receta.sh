@@ -44,3 +44,25 @@ r il_billar_radio 12870_12985 --start 66.2 --end 125.0 \
   --scout-score 89.2 --comment-likes 95 \
   --promesa 17.8 --title "La radio de GTA 6 le canta a IlloJuan «no le pegue a la negra»… jugando al billar 🎱" \
   --descripcion "La radio de GTA 6 suelta «no le pegue a la negra» justo mientras juega al billar. Él, obediente: «No le pego a la negra, tranquilo»… hasta que toca meterla para ganar 🎱😂"
+
+# 3. La radio latina (recopilación, 17 dic 2026): el usuario pidió más clips de este vídeo. Repasado con el scout nuevo:
+#    casi todo es admirar el juego, sin remate. Descartados: los «detalles» (la gaviota, Jason tapándose el sol, el perro
+#    con correa: en el móvil no se ven, y lo del sol lo explica con el juego en pausa), «un culo» en casa de Mandy (sexual),
+#    el tabaco «te concentra» (promociona fumar) y el coche que no se abolla (comentario de 1.600 likes, pero sin remate).
+#    junta_radio.mkv = 6 trozos con la canción sonando y su reacción (clip.py juntar): «el p*to Bad Bunny» (1:47:05),
+#    Gloria Estefan (1:49:26), Óscar d'León «temazo» (1:50:07), «Karol G en el GTA 6, era esperable» (2:01:22),
+#    «la selección musical, vamos a flipar» (2:23:41) y, de remate, Feid: «me van a poner este tema del Fercho… no me
+#    quiero bajar del coche» (2:08:10). Canciones según la lista de un comentario (120 likes). Muy de LATAM; en YouTube
+#    puede llevar reclamaciones de derechos (≤60 s: se queda, con los anuncios para los sellos).
+#    Las etiquetas «RADIO: artista · canción» van en el .ass con subs_add.py; las letras de las canciones se quitan.
+if [ -z "$ONLY" ] || [ "$ONLY" = "il_radio_latina" ]; then
+  subs=(--subs-vtt "$D/junta_radio.vtt" --vtt-offset 0)
+  [ -f creadores/illojuan/shorts/il_radio_latina.ass ] && subs=(--subs-file creadores/illojuan/shorts/il_radio_latina.ass)
+  "$PY" -I -W ignore scripts/gta_shorts.py render "$D/junta_radio.mkv" --streamer illojuan --game 504,58,911,1022 --queue \
+    --source "$U" --name il_radio_latina "${subs[@]}" --start 0 --end 42.5 \
+    --category recopilacion --hook "ILLOJUAN DESCUBRE LA RADIO LATINA DE GTA 6" --hook-type resultado --first-shot cara \
+    --promesa 8.7 --comment-likes 120 \
+    --title "IlloJuan descubre las canciones LATINAS de la radio de GTA 6 🎶🔥" \
+    --descripcion "Bad Bunny, Gloria Estefan, Óscar d'León, Karol G y Feid en la radio de GTA 6. «Me van a poner este tema del Fercho… no me quiero bajar del coche» 🎶🔥 ¿Qué canción latina falta?" \
+    2>&1 | grep -E "^\[(ok|error|aviso)|Traceback|rror:"
+fi
